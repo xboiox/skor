@@ -11,7 +11,7 @@ interface LeaderboardTableProps {
   meId: string | null;
 }
 
-const LABEL_TEXT = { withdrawn: "Withdrawn", substitute: "Sub" } as const;
+const LABEL_TEXT = { withdrawn: "Left", substitute: "Sub", late: "Late" } as const;
 const AVG_DIGITS = 1;
 
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));

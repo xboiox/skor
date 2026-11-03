@@ -8,8 +8,8 @@ export type LeaderboardPlayer = {
   readonly id: PlayerId;
   readonly name: string;
   readonly status: "active" | "withdrawn";
-  /** Set for substitutes who joined after round 1. */
-  readonly joinedRound: number | null;
+  /** How they joined after round 1; null = from the start. */
+  readonly joinedAs: "substitute" | "late" | null;
 };
 
 export type LeaderboardMatch = {
@@ -21,7 +21,7 @@ export type LeaderboardMatch = {
   readonly scoreB: number;
 };
 
-export type PlayerLabel = "withdrawn" | "substitute" | null;
+export type PlayerLabel = "withdrawn" | "substitute" | "late" | null;
 
 export type LeaderboardRow = {
   readonly playerId: PlayerId;

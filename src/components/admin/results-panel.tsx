@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { MATCH_STATUS_LABEL } from "@/components/play/match-card";
 import { FinalSheet } from "@/components/scoring/final-sheet";
@@ -74,7 +75,7 @@ export function ResultsPanel({ board, finalHint }: ResultsPanelProps) {
                 onClick={() => setEditing(match)}
                 className={`${smallButton} border-border border`}
               >
-                Edit
+                Score
               </button>
               <button
                 type="button"
@@ -132,11 +133,19 @@ export function ResultsPanel({ board, finalHint }: ResultsPanelProps) {
                     onClick={() => setEditing(match)}
                     className="border-border min-h-12 shrink-0 rounded-xl border px-4 font-bold disabled:opacity-50"
                   >
-                    Edit
+                    Score
                   </button>
                 </li>
               ))}
             </ul>
+            {isRunning && round.status !== "completed" && (
+              <Link
+                href={`/t/${board.tournament.slug}/admin/replace?round=${round.number}`}
+                className="text-primary mt-2 flex min-h-12 items-center font-semibold"
+              >
+                Change player
+              </Link>
+            )}
           </details>
         ))}
       </section>

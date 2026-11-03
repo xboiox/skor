@@ -113,28 +113,30 @@ type ApiResponse<T> =
 
 ### Tournament
 
-| Method | Path                                                       | Akses         | Keterangan                                                                           |
-| ------ | ---------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------ |
-| POST   | `/api/tournaments`                                         | publik / user | Buat turnamen + pemain. Guest → response berisi `adminUrl`, `playerUrl`, `publicUrl` |
-| —      | `/api/tournaments/mine`                                    | user          | Tidak dibuat: `/dashboard` membaca daftar turnamen langsung di server                |
-| GET    | `/api/t/:slug`                                             | viewer        | State lengkap: info, pemain, ronde, match                                            |
-| PATCH  | `/api/tournaments/:id`                                     | host          | Belum dibuat (backlog): ubah info saat `draft`                                       |
-| POST   | `/api/tournaments/:id/players`                             | host          | Tambah pemain (hanya saat `draft`)                                                   |
-| DELETE | `/api/tournaments/:id/players/:playerId`                   | host          | Hapus pemain (hanya saat `draft`)                                                    |
-| POST   | `/api/tournaments/:id/start`                               | host          | Generate jadwal, status → `active`                                                   |
-| POST   | `/api/tournaments/:id/rounds/next`                         | host          | Mexicano: buat ronde berikutnya                                                      |
-| POST   | `/api/tournaments/:id/repeat`                              | host          | Americano: buat leg 2 (home/away)                                                    |
-| POST   | `/api/tournaments/:id/end`                                 | host          | status → `finished`                                                                  |
-| GET    | `/api/tournaments/:id/leaderboard?mode=final\|provisional` | viewer        |                                                                                      |
-| GET    | `/api/tournaments/:id/stream`                              | viewer        | SSE                                                                                  |
+| Method | Path                                                       | Akses         | Keterangan                                                                                                                                                             |
+| ------ | ---------------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/api/tournaments`                                         | publik / user | Buat turnamen + pemain. Guest → response berisi `adminUrl`, `playerUrl`, `publicUrl`                                                                                   |
+| —      | `/api/tournaments/mine`                                    | user          | Tidak dibuat: `/dashboard` membaca daftar turnamen langsung di server                                                                                                  |
+| GET    | `/api/t/:slug`                                             | viewer        | State lengkap: info, pemain, ronde, match                                                                                                                              |
+| PATCH  | `/api/tournaments/:id`                                     | host          | Belum dibuat (backlog): ubah info saat `draft`                                                                                                                         |
+| POST   | `/api/tournaments/:id/players`                             | host          | Tambah pemain (hanya saat `draft`)                                                                                                                                     |
+| DELETE | `/api/tournaments/:id/players/:playerId`                   | host          | Hapus pemain (hanya saat `draft`)                                                                                                                                      |
+| POST   | `/api/tournaments/:id/start`                               | host          | Generate jadwal, status → `active`                                                                                                                                     |
+| POST   | `/api/tournaments/:id/rounds/next`                         | host          | Mexicano: buat ronde berikutnya                                                                                                                                        |
+| POST   | `/api/tournaments/:id/roster/preview`                      | host          | `{ action: 'add', name } \| { action: 'remove', playerId } \| { action: 'shuffle' }` + `seed?` → `{ seed, planHash, fromRound, rounds, roundsBefore }` tanpa menyimpan |
+| POST   | `/api/tournaments/:id/roster`                              | host          | Body sama + `seed`, `planHash` → simpan; `409 CONFLICT` bila rencana sudah berbeda                                                                                     |
+| POST   | `/api/tournaments/:id/repeat`                              | host          | Americano: buat leg 2 (home/away)                                                                                                                                      |
+| POST   | `/api/tournaments/:id/end`                                 | host          | status → `finished`                                                                                                                                                    |
+| GET    | `/api/tournaments/:id/leaderboard?mode=final\|provisional` | viewer        |                                                                                                                                                                        |
+| GET    | `/api/tournaments/:id/stream`                              | viewer        | SSE                                                                                                                                                                    |
 
 ### Replace player
 
-| Method | Path                                         | Akses | Body                                                                                                                                                  |
-| ------ | -------------------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | `/api/tournaments/:id/substitutions/preview` | host  | sama seperti di bawah → mengembalikan match yang terdampak tanpa menyimpan                                                                            |
-| POST   | `/api/tournaments/:id/substitutions`         | host  | `{ type: 'temporary' \| 'permanent', fromRound, outPlayerId, in: { newPlayerName } \| { playerId } }` — `playerId` (bye player) hanya untuk temporary |
-| GET    | `/api/tournaments/:id/substitutions`         | host  | Riwayat penggantian                                                                                                                                   |
+| Method | Path                                         | Akses | Body                                                                                                                                                                                                |
+| ------ | -------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/api/tournaments/:id/substitutions/preview` | host  | sama seperti di bawah (+ `seed?`) → match yang terdampak dan, untuk Americano, `schedule: { seed, planHash, fromRound, rounds, roundsBefore }` tanpa menyimpan                                      |
+| POST   | `/api/tournaments/:id/substitutions`         | host  | `{ type: 'temporary' \| 'permanent', fromRound, outPlayerId, in: { newPlayerName } \| { playerId } }` — `playerId` (bye player) hanya untuk temporary. Americano: + `seed`, `planHash` dari preview |
+| GET    | `/api/tournaments/:id/substitutions`         | host  | Riwayat penggantian                                                                                                                                                                                 |
 
 ### Match
 
@@ -186,8 +188,11 @@ Tennis:
 | `/t/[slug]`                       | viewer       | Leaderboard, ronde & skor live                                                                                                                                                                                                                                                      |
 | `/t/[slug]/play`                  | player       | Dropdown "I am …", daftar match, tombol input skor                                                                                                                                                                                                                                  |
 | `/t/[slug]/match/[matchId]`       | player, host | Layar scoring: tombol besar +1 Team A / Team B, Undo, mode Final result                                                                                                                                                                                                             |
-| `/t/[slug]/admin`                 | host         | Antrian approval, kontrol Next round / Repeat / End, edit skor, tombol **Replace player**                                                                                                                                                                                           |
-| `/t/[slug]/admin/replace`         | host         | Wizard: pilih pemain → Temporary/Permanent → ronde → New player / Bye player (bye hanya muncul untuk Temporary) → preview → konfirmasi                                                                                                                                              |
+| `/t/[slug]/admin`                 | host         | Antrian approval, kontrol Next round / Repeat / End, tombol **Score** per match, **Change player** per ronde, tombol **Replace / Add / Remove player** dan **Shuffle upcoming rounds**                                                                                              |
+| `/t/[slug]/admin/replace?round=`  | host         | Wizard: pilih pemain → Temporary/Permanent → ronde (`?round=` memilih ronde awal) → New player / Bye player (bye hanya muncul untuk Temporary) → preview (+ _Shuffle again_ untuk Americano) → konfirmasi                                                                           |
+| `/t/[slug]/admin/add`             | host         | Nama pemain baru → preview → _Shuffle again_ / Confirm                                                                                                                                                                                                                              |
+| `/t/[slug]/admin/remove`          | host         | Pilih pemain yang keluar → preview → _Shuffle again_ / Confirm                                                                                                                                                                                                                      |
+| `/t/[slug]/admin/shuffle`         | host         | Americano: preview ronde berikutnya yang diacak ulang → _Shuffle again_ / Confirm                                                                                                                                                                                                   |
 
 Prinsip UI: mobile-first — lihat [UI_GUIDELINES.md](UI_GUIDELINES.md) untuk spesifikasi, wireframe, dan budget performa.
 
@@ -220,7 +225,11 @@ Target coverage keseluruhan **≥ 80%**. Engine dikerjakan secara **TDD** (test 
 - Tidak ada pemain muncul dua kali dalam satu ronde.
 - Seed sama → jadwal identik.
 - Mexicano: grup [1,2,3,4] → 1&3 vs 2&4; grup teratas di Court 1.
-- Repeat: leg 2 = leg 1 dengan tim ditukar.
+- Repeat: leg 2 = leg 1 dengan tim ditukar; leg 2 dibuat baru bila daftar pemain berubah (add/remove).
+- Bye adil (A9): yang paling jarang duduk sejak hadir main lebih dulu; pemain telat tidak dikejar; pengganti dari bye duduk lebih dulu di ronde berikutnya.
+- Replan jumlah tetap: jumlah ronde sama, riwayat tidak berubah, tiap ronde valid, selisih jumlah duduk ≤ 1 bila memungkinkan.
+- Replan _cover_: add → ronde bertambah dan pemain baru berpasangan dengan semua pemain; remove → ronde berkurang dan pemain yang keluar tidak muncul lagi.
+- Seed sama → rencana identik; seed berbeda → bisa berbeda (shuffle).
 
 **Replace player**
 
@@ -231,6 +240,14 @@ Target coverage keseluruhan **≥ 80%**. Engine dikerjakan secara **TDD** (test 
 - Permanent + pemain lama: ditolak (harus new player).
 - Ditolak: pengganti = pemain asli, pengganti withdrawn, pemain muncul dua kali di satu ronde.
 - Mexicano: pemain withdrawn tidak ikut Next round.
+- Americano: setelah replace, ronde berikutnya yang belum dimulai disusun ulang dengan jumlah ronde tetap.
+
+**Add / Remove / Shuffle (integration)**
+
+- Add: pemain `late` muncul di ronde-ronde baru; ronde yang sudah dimulai tidak berubah.
+- Remove: pemain `withdrawn`, tidak ada lagi di match `scheduled`; ditolak bila masih punya match belum dimulai di ronde yang sudah berjalan, atau bila tersisa < 4 pemain.
+- Confirm dengan `planHash` yang sudah tidak cocok → `409 CONFLICT`, tidak ada yang berubah.
+- Shuffle: hanya ronde yang seluruh match-nya `scheduled` yang diganti.
 
 **Leaderboard**
 
@@ -253,5 +270,7 @@ Target coverage keseluruhan **≥ 80%**. Engine dikerjakan secara **TDD** (test 
 8. Tombol ← Back: login/register (halaman sebelumnya, atau `?next=`/Home bila dibuka langsung), form create (hanya Back di sebelah Next: langkah 1 keluar, langkah lain mundur; back HP mundur per langkah) (`navigation.spec.ts`). Home saat login menampilkan "My tournaments" (`account-benefits.spec.ts`).
 9. Host melakukan permanent replace dengan pemain baru → pemain baru muncul di dropdown "I am …" dan jadwal sisa ronde terupdate realtime.
 10. Skeleton loading muncul saat pindah halaman dan tanggal di form ditulis lengkap (`loading.spec.ts`). Test skeleton hanya jalan dengan `E2E_PRODUCTION=1` terhadap build production, karena dev server mem-prefetch secara malas.
+
+11. Host menambah pemain dan mengeluarkan pemain di tengah turnamen Americano: preview → Shuffle again → Confirm; pemain baru ada di "I am …", pemain keluar berlabel _Left_ di leaderboard (`roster.spec.ts`).
 
 Catatan menulis test: dengan `loading.tsx`, URL berganti sebelum konten halaman tujuan tampil. Setelah klik link atau `waitForURL`, tunggu elemen halaman tujuan (heading/tombol) sebelum `goto` berikutnya, agar navigasi tidak saling memotong.

@@ -16,7 +16,21 @@ export const versionSchema = z.object({ expectedVersion: version });
 
 export const hostEditSchema = z.object({ expectedVersion: version, scoreA: score, scoreB: score });
 
-export const substitutionSchema = z.object({
+/** Seed and plan hash from a schedule preview; Confirm sends them back (Americano). */
+export const planOptionsSchema = z.object({
+  seed: z
+    .number()
+    .int()
+    .min(0)
+    .max(2 ** 31 - 1)
+    .optional(),
+  planHash: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional(),
+});
+
+export const substitutionSchema = planOptionsSchema.extend({
   type: z.enum(["temporary", "permanent"]),
   fromRound: z.number().int().min(1),
   outPlayerId: z.uuid(),
@@ -27,3 +41,22 @@ export const substitutionSchema = z.object({
 });
 
 export const identitySchema = z.object({ playerId: z.uuid() });
+
+export const rosterChangeSchema = z.intersection(
+  planOptionsSchema,
+  z.discriminatedUnion("action", [
+    z.object({ action: z.literal("add"), name: z.string() }),
+    z.object({ action: z.literal("remove"), playerId: z.uuid() }),
+    z.object({ action: z.literal("shuffle") }),
+  ]),
+);
+
+type WithoutPlanOptions<T> = T extends unknown ? Omit<T, "seed" | "planHash"> : never;
+
+/** Splits a parsed body into the change itself and its preview options. */
+export function splitPlanOptions<T extends { seed?: number; planHash?: string }>(
+  body: T,
+): { options: { seed?: number; planHash?: string }; change: WithoutPlanOptions<T> } {
+  const { seed, planHash, ...change } = body;
+  return { options: { seed, planHash }, change: change as WithoutPlanOptions<T> };
+}

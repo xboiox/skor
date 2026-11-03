@@ -12,6 +12,20 @@ import {
   tournaments,
 } from "@/server/db/schema";
 import { assertNameAvailable, nextPosition, parsePlayerName } from "./players";
+import {
+  assertPlanMatches,
+  inTransaction,
+  loadScheduleState,
+  lockRunningTournament,
+  minReplanRound,
+  planUpcoming,
+  previewOf,
+  replanStartRound,
+  resolveSeed,
+  saveUpcoming,
+  type PlanOptions,
+  type SchedulePreview,
+} from "./schedule-plan";
 
 export type SubstitutionRequest = {
   readonly type: "temporary" | "permanent";
@@ -24,11 +38,11 @@ export type SubstitutionRequest = {
 
 export type SubstitutionResult = {
   readonly inPlayer: { readonly id: string | null; readonly name: string };
-  /** Matches whose slot changes, as round/court for display. */
+  /** Matches whose slot changes and that stay in the schedule, as round/court for display. */
   readonly affected: readonly { readonly round: number; readonly court: number }[];
+  /** Americano: the upcoming rounds, rescheduled with the same number of rounds. */
+  readonly schedule: SchedulePreview | null;
 };
-
-const PREVIEW_PLAYER_ID = "preview-new-player";
 
 async function loadState(tx: Transaction, tournamentId: string) {
   const [roster, roundRows, matchRows] = await Promise.all([
@@ -100,63 +114,35 @@ async function applyPlan(
 }
 
 /**
- * Replaces a player (temporary or permanent). With `dryRun` nothing is written — the wizard uses
- * it to show which matches change before the host confirms.
+ * Replaces a player (temporary or permanent). Americano then reschedules the rounds after it
+ * that have not started, keeping their number (A10). With `dryRun` nothing is saved — the wizard
+ * uses it to preview the change; Confirm sends back the preview's `seed` and `planHash`.
  */
 export async function substitutePlayer(
   db: Database,
   tournamentId: string,
   request: SubstitutionRequest,
-  options: { readonly dryRun?: boolean; readonly actorUserId?: string | null } = {},
+  options: PlanOptions & { readonly actorUserId?: string | null } = {},
 ): Promise<SubstitutionResult> {
-  return db.transaction(async (tx) => {
-    const [tournament] = await tx
-      .select()
-      .from(tournaments)
-      .where(eq(tournaments.id, tournamentId))
-      .for("update")
-      .limit(1);
-    if (!tournament) throw new AppError("NOT_FOUND", "Tournament not found.");
-    if (tournament.status !== "active")
-      throw new AppError(
-        "INVALID_STATE",
-        "Players can be replaced while the tournament is running.",
-      );
-
+  const isDryRun = options.dryRun ?? false;
+  return inTransaction(db, isDryRun, async (tx) => {
+    const tournament = await lockRunningTournament(
+      tx,
+      tournamentId,
+      "Players can be replaced while the tournament is running.",
+    );
     const state = await loadState(tx, tournamentId);
-    const { substitute } = request;
-    let inPlayer: { id: string; name: string };
-
-    if (substitute.source === "new_player") {
-      const name = parsePlayerName(substitute.name);
-      await assertNameAvailable(tx, tournamentId, name);
-      inPlayer = options.dryRun
-        ? { id: PREVIEW_PLAYER_ID, name }
-        : (
-            await tx
-              .insert(players)
-              .values({
-                tournamentId,
-                name,
-                position: await nextPosition(tx, tournamentId),
-                joinedRound: request.fromRound,
-              })
-              .returning({ id: players.id, name: players.name })
-          )[0]!;
-    } else {
-      const found = state.roster.find((p) => p.id === substitute.playerId);
-      inPlayer = { id: substitute.playerId, name: found?.name ?? "" };
-    }
+    const inPlayer = await resolveSubstitute(tx, tournamentId, request, state.roster);
 
     const plan = planSubstitution({
       type: request.type,
       fromRound: request.fromRound,
       outPlayerId: request.outPlayerId,
-      substitute: { source: substitute.source, playerId: inPlayer.id },
+      substitute: { source: request.substitute.source, playerId: inPlayer.id },
       players: [
         ...state.roster.map((p) => ({ id: p.id, status: p.status })),
-        // A new player was created (or simulated) after the roster was loaded.
-        ...(substitute.source === "new_player"
+        // A new player was created after the roster was loaded.
+        ...(request.substitute.source === "new_player"
           ? [{ id: inPlayer.id, status: "active" as const }]
           : []),
       ],
@@ -165,21 +151,6 @@ export async function substitutePlayer(
     });
     if (!plan.ok) throw new AppError("VALIDATION_ERROR", plan.error.message);
 
-    const affected = plan.value.matchUpdates
-      .map((u) => ({
-        round: state.schedule.find((m) => m.id === u.matchId)!.roundNumber,
-        court: state.courtOf.get(u.matchId)!,
-      }))
-      .sort((a, b) => a.round - b.round || a.court - b.court);
-    const result = {
-      inPlayer: {
-        id: options.dryRun && inPlayer.id === PREVIEW_PLAYER_ID ? null : inPlayer.id,
-        name: inPlayer.name,
-      },
-      affected,
-    };
-    if (options.dryRun) return result;
-
     await applyPlan(tx, plan.value, state.roundId);
     await tx.insert(substitutions).values({
       tournamentId,
@@ -187,11 +158,96 @@ export async function substitutePlayer(
       fromRound: request.fromRound,
       outPlayerId: request.outPlayerId,
       inPlayerId: inPlayer.id,
-      source: substitute.source,
+      source: request.substitute.source,
       affectedMatchIds: plan.value.matchUpdates.map((u) => u.matchId),
       createdByUserId: options.actorUserId ?? null,
     });
-    await notifyTournament(tx, { tournamentId, type: "tournament.updated" });
-    return result;
+
+    const schedule =
+      tournament.matchType === "americano"
+        ? await rescheduleAfter(tx, tournament, request, options)
+        : null;
+    const keptBefore = schedule?.fromRound ?? Number.POSITIVE_INFINITY;
+    const kept = plan.value.matchUpdates
+      .map((u) => ({
+        round: state.schedule.find((m) => m.id === u.matchId)!.roundNumber,
+        court: state.courtOf.get(u.matchId)!,
+      }))
+      .filter((a) => a.round < keptBefore);
+    // A permanent substitute also plays wherever the new schedule puts them.
+    const rescheduled =
+      schedule && request.type === "permanent" ? slotsOfPlayer(schedule, inPlayer.name) : [];
+    const affected = [...kept, ...rescheduled].sort(
+      (a, b) => a.round - b.round || a.court - b.court,
+    );
+
+    await notifyTournament(tx, {
+      tournamentId,
+      type: "tournament.updated",
+      ...(schedule ? { reason: "schedule" as const } : {}),
+    });
+    return {
+      inPlayer: {
+        id: isDryRun && request.substitute.source === "new_player" ? null : inPlayer.id,
+        name: inPlayer.name,
+      },
+      affected,
+      schedule,
+    };
   });
+}
+
+/** The new player is created (rolled back on a preview); a bye player is looked up. */
+async function resolveSubstitute(
+  tx: Transaction,
+  tournamentId: string,
+  request: SubstitutionRequest,
+  roster: readonly (typeof players.$inferSelect)[],
+): Promise<{ id: string; name: string }> {
+  const { substitute } = request;
+  if (substitute.source === "bye_player") {
+    const found = roster.find((p) => p.id === substitute.playerId);
+    return { id: substitute.playerId, name: found?.name ?? "" };
+  }
+  const name = parsePlayerName(substitute.name);
+  await assertNameAvailable(tx, tournamentId, name);
+  const [created] = await tx
+    .insert(players)
+    .values({
+      tournamentId,
+      name,
+      position: await nextPosition(tx, tournamentId),
+      joinedRound: request.fromRound,
+      joinedAs: "substitute",
+    })
+    .returning({ id: players.id, name: players.name });
+  return created!;
+}
+
+function slotsOfPlayer(
+  schedule: SchedulePreview,
+  name: string,
+): { round: number; court: number }[] {
+  return schedule.rounds.flatMap((round) =>
+    round.matches
+      .filter((m) => [...m.teamA, ...m.teamB].includes(name))
+      .map((m) => ({ round: round.number, court: m.court })),
+  );
+}
+
+/** Americano: rounds after the replaced one are rebuilt with the same count, for fair byes. */
+async function rescheduleAfter(
+  tx: Transaction,
+  tournament: typeof tournaments.$inferSelect,
+  request: SubstitutionRequest,
+  options: PlanOptions,
+): Promise<SchedulePreview> {
+  const state = await loadScheduleState(tx, tournament);
+  const requested = request.type === "temporary" ? request.fromRound + 1 : request.fromRound;
+  const startRound = replanStartRound(state, await minReplanRound(tx, state, requested));
+  const plan = planUpcoming(state, startRound, "keep", resolveSeed(options));
+  const preview = previewOf(state, plan);
+  assertPlanMatches(preview, options);
+  await saveUpcoming(tx, tournament.id, plan);
+  return preview;
 }

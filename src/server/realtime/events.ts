@@ -4,11 +4,20 @@ import type { MatchView } from "@/server/matches/view";
 export const CHANNEL = "tournament_events";
 
 export type TournamentEvent =
-  | { readonly tournamentId: string; readonly type: "tournament.updated" }
+  | {
+      readonly tournamentId: string;
+      readonly type: "tournament.updated";
+      /** "schedule": upcoming rounds were rescheduled (clients show "Schedule updated"). */
+      readonly reason?: "schedule";
+    }
   | { readonly tournamentId: string; readonly type: "match.updated"; readonly match: MatchView };
 
 const eventSchema = z.discriminatedUnion("type", [
-  z.object({ tournamentId: z.uuid(), type: z.literal("tournament.updated") }),
+  z.object({
+    tournamentId: z.uuid(),
+    type: z.literal("tournament.updated"),
+    reason: z.literal("schedule").optional(),
+  }),
   z.object({
     tournamentId: z.uuid(),
     type: z.literal("match.updated"),

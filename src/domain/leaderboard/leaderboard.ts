@@ -16,8 +16,9 @@ export type LeaderboardInput = {
 };
 
 function labelFor(player: LeaderboardPlayer): PlayerLabel {
-  if (player.joinedRound !== null) return "substitute";
-  return player.status === "withdrawn" ? "withdrawn" : null;
+  if (player.joinedAs === "substitute") return "substitute";
+  if (player.status === "withdrawn") return "withdrawn";
+  return player.joinedAs === "late" ? "late" : null;
 }
 
 export function computeLeaderboard(input: LeaderboardInput): Leaderboard {

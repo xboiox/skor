@@ -128,6 +128,7 @@ Bottom sheet daftar nama (bukan `<select>` kecil): list besar + kolom pencarian 
 - ≥ 640px: semua kolom tampil.
 - Baris provisional: teks lebih pudar + ikon jam; legenda di bawah tabel.
 - Pemain terpilih ("You") di-highlight.
+- Label kecil di samping nama: **Sub** (pengganti), **Late** (ditambahkan setelah mulai), **Left** (sudah keluar; poin tetap dihitung).
 
 ### 5.5 Create tournament
 
@@ -144,8 +145,14 @@ Bottom sheet daftar nama (bukan `<select>` kecil): list besar + kolom pencarian 
 
 ### 5.6 Admin
 
-- Kartu **Needs approval** paling atas dengan tombol `Approve` / `Edit` besar per match.
-- Kontrol turnamen (Next round, Repeat, Replace player, End) di bagian **Manage** pada halaman admin, dengan konfirmasi di dalam halaman untuk aksi yang tidak bisa dibatalkan (Repeat, End).
+- Kartu **Needs approval** paling atas dengan tombol `Approve` / `Score` / `Reject` besar per match.
+- Kontrol turnamen di bagian **Manage**: Next round (Mexicano), **Replace a player**, **Add player**, **Remove player**, **Shuffle upcoming rounds** (Americano, bila ada ronde yang belum dimulai), Repeat, End. Konfirmasi di dalam halaman untuk aksi yang tidak bisa dibatalkan (Repeat, End).
+- **All results**: tiap match punya tombol **Score** (isi atau koreksi skor oleh host — satu label untuk keduanya). Tiap ronde yang belum selesai punya tautan **Change player** → wizard replace dengan ronde itu sudah terpilih.
+- **Halaman perubahan pemain** (`/admin/replace`, `/admin/add`, `/admin/remove`, `/admin/shuffle`): satu kolom, tombol utama sticky di bawah. Alurnya **isi → Preview → Shuffle again / Confirm**:
+  - Preview Americano menampilkan ronde-ronde berikutnya (kartu per ronde: court, dua tim, _Sitting out_), ringkasan "Rounds left: 6 → 8", dan nama yang terdampak di-highlight.
+  - **Shuffle again** (tombol sekunder) mengacak ulang; **Confirm** (tombol utama) menyimpan. Mexicano: tanpa daftar ronde, cukup kalimat "From round N".
+  - Bila Confirm ditolak karena jadwal berubah, pesan error + preview baru otomatis dimuat.
+- Pemain/viewer melihat toast singkat **Schedule updated** (`role="status"`) saat jadwal disusun ulang.
 
 ### 5.7 Share links
 

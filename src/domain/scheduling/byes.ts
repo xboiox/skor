@@ -6,14 +6,17 @@ export type ByeScore = (byes: ReadonlySet<PlayerId>) => number;
 export type ByeSelectionInput = {
   readonly playerIds: readonly PlayerId[];
   readonly byeCount: number;
-  /** Matches played so far; the most-played sit out first (fair for late joiners too). */
-  readonly playedCounts: ReadonlyMap<PlayerId, number>;
+  /**
+   * Rounds each player sat out since they joined (A9); the fewest sit out first.
+   * Late joiners start at zero, so they are not chased to catch up on matches.
+   */
+  readonly sitOutCounts: ReadonlyMap<PlayerId, number>;
   /** Byes of the previous round; avoided by the default score. */
   readonly previousByes: ReadonlySet<PlayerId>;
   readonly random: Random;
   /**
    * Preference among equally-due players (higher is better). Only breaks ties —
-   * it can never make a player who has played less sit out before one who has played more.
+   * it can never make a player who has sat out more sit out before one who has sat out less.
    */
   readonly score?: ByeScore;
 };
@@ -40,16 +43,16 @@ function candidateSets<T>(items: readonly T[], k: number, random: Random): T[][]
 }
 
 export function selectByes(input: ByeSelectionInput): PlayerId[] {
-  const { playerIds, byeCount, playedCounts, previousByes, random } = input;
+  const { playerIds, byeCount, sitOutCounts, previousByes, random } = input;
   if (byeCount <= 0) return [];
   if (byeCount >= playerIds.length) return [...playerIds];
 
-  const played = (id: PlayerId) => playedCounts.get(id) ?? 0;
-  const byPlayedDesc = shuffle(playerIds, random).sort((a, b) => played(b) - played(a));
-  const threshold = played(byPlayedDesc[byeCount - 1]!);
+  const satOut = (id: PlayerId) => sitOutCounts.get(id) ?? 0;
+  const mostDueFirst = shuffle(playerIds, random).sort((a, b) => satOut(a) - satOut(b));
+  const threshold = satOut(mostDueFirst[byeCount - 1]!);
 
-  const forced = byPlayedDesc.filter((id) => played(id) > threshold);
-  const tied = byPlayedDesc.filter((id) => played(id) === threshold);
+  const forced = mostDueFirst.filter((id) => satOut(id) < threshold);
+  const tied = mostDueFirst.filter((id) => satOut(id) === threshold);
   const needed = byeCount - forced.length;
   if (needed === tied.length) return [...forced, ...tied];
 

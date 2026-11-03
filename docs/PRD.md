@@ -61,12 +61,13 @@ Referensi produk: aplikasi sejenis seperti Padel Up.
 
 ### 4.4 Jadwal & ronde
 
-- Kapasitas per ronde = `min(courts × 4, floor(players / 4) × 4)`. Sisanya **bye** (istirahat), dirotasi secara adil.
+- Kapasitas per ronde = `min(courts × 4, floor(players / 4) × 4)`. Sisanya **bye** (istirahat), dirotasi secara adil: pemain yang **paling jarang duduk sejak ia hadir** main lebih dulu (A9). Pemain yang datang telat tidak "dikejar" menyusul jumlah mainnya.
 - **Americano**: jadwal di-generate sampai **setiap pemain pernah berpasangan dengan semua pemain lain** (atau sedekat mungkin bila tidak ada jadwal sempurna).
 - **Mexicano**: tidak ada jumlah ronde di awal. Host menekan **Next round** setelah semua match di ronde berjalan _Approved_; pasangan ditentukan dari klasemen (peringkat 1 & 3 vs 2 & 4 per grup empat).
 - **Kontrol host**:
   - **End tournament** kapan saja (selesai lebih awal).
-  - **Repeat (home/away)** — Americano: mengulang seluruh jadwal putaran pertama sebagai putaran kedua.
+  - **Repeat (home/away)** — Americano: mengulang seluruh jadwal putaran pertama sebagai putaran kedua. Bila daftar pemain berubah karena _Add_/_Remove_ (4.12), putaran kedua dibuat baru untuk pemain aktif karena cerminan tidak bisa dipakai.
+  - **Shuffle upcoming rounds** — Americano, kapan saja (4.13).
 
 ### 4.5 Input skor
 
@@ -101,7 +102,7 @@ Urutan peringkat:
 4. **Head-to-head** — hasil antar pemain yang sama-sama tied saat berada di tim berlawanan
 5. Masih sama → rank bersama
 
-Pemain yang _withdrawn_ tetap tampil dengan label **Withdrawn**; pemain pengganti dengan label **Sub**. Rank bersama ditampilkan `3=`.
+Pemain yang keluar (_withdrawn_) tetap tampil dengan label **Left** dan poinnya tetap dihitung; pemain pengganti dengan label **Sub**; pemain yang ditambahkan setelah turnamen dimulai dengan label **Late**. Rank bersama ditampilkan `3=`.
 Hasil _Approved_ bersifat final; hasil yang belum di-approve ditampilkan sebagai **provisional** (visual berbeda).
 
 ### 4.8 Realtime
@@ -148,10 +149,31 @@ Untuk pemain yang berhalangan/sakit. **Hanya host** yang bisa melakukan penggant
 **Aturan**
 
 - **Poin masuk ke pemain pengganti** (punya baris sendiri di leaderboard). Pemain asli tidak mendapat poin untuk match itu.
-- **Americano**: pengganti **mengambil alih slot jadwal** — jadwal tidak di-generate ulang, rotasi pemain lain tidak berubah.
+- **Americano**: pengganti mengambil slot di ronde yang dipilih, lalu **ronde-ronde berikutnya yang belum dimulai disusun ulang** agar bye tetap adil (A9) — **jumlah ronde tetap**, yang berubah hanya urutan main dan bye. Contoh: pemain bye yang ikut menggantikan nanti duduk lebih dulu; pemain yang digantikan main lebih dulu. Host melihat preview dan bisa _Shuffle again_ sebelum _Confirm_ (4.13).
 - **Mexicano**: temporary sama seperti Americano (untuk ronde berjalan). Permanent → pemain di-withdraw, pemain baru menggantikan slotnya di ronde berjalan dan ikut di Next round berikutnya.
 - Setiap penggantian dicatat (siapa diganti, oleh siapa, ronde, jenis, oleh host siapa).
 - Jumlah match pemain jadi tidak sama → leaderboard memakai **Avg points per match** (lihat 4.7).
+- Dari halaman Admin, tiap ronde yang belum selesai punya tombol **Change player** yang membuka wizard ini dengan ronde sudah terpilih.
+
+### 4.12 Add / Remove player (setelah turnamen dimulai)
+
+| Aksi              | Efek                                                                                                                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Add player**    | Pemain baru ikut mulai ronde berikutnya yang belum dimulai. Wajar bila jumlah mainnya lebih sedikit. Label leaderboard **Late**                                               |
+| **Remove player** | Untuk cedera / tidak jadi datang, **tanpa pengganti**. Pemain keluar dari ronde-ronde yang belum dimulai; poin yang sudah didapat tetap. Label **Left**, hilang dari "I am …" |
+
+- **Americano**: ronde-ronde yang belum dimulai disusun ulang untuk pemain aktif, sehingga **jumlah ronde berubah** — bertambah pada _Add_ (agar pemain baru sempat berpasangan dengan sebanyak mungkin pemain), berkurang pada _Remove_. Lewat preview + _Shuffle again_ + _Confirm_ (4.13).
+- **Mexicano**: berlaku di ronde berikutnya yang dibuat dengan _Next round_; tanpa preview.
+- _Remove_ ditolak bila pemain masih punya match **belum dimulai** di ronde yang sudah berjalan (atau di ronde Mexicano saat ini): host memilih _Replace_ untuk match itu atau mengisi skornya dulu. Match pemain yang sedang berjalan tetap diselesaikan.
+- Minimal **4 pemain aktif** tersisa; maksimal jumlah pemain sama seperti saat create.
+
+### 4.13 Shuffle & preview jadwal (Americano)
+
+- Setiap perubahan pemain (replace / add / remove) menampilkan **preview** ronde-ronde berikutnya sebelum disimpan, dengan tombol **Shuffle again** (acak ulang, boleh berkali-kali) dan **Confirm**.
+- Tombol **Shuffle upcoming rounds** juga tersedia **kapan saja** di Admin (jumlah ronde tetap).
+- Yang disusun ulang hanya ronde yang **belum dimulai sama sekali**; match dan skor yang sudah berjalan/selesai tidak berubah.
+- Pengacakan tidak melanggar aturan keadilan bye (A9) maupun aturan jumlah ronde.
+- Pemain baru melihat hasilnya setelah _Confirm_ (bukan setiap shuffle), dengan notifikasi _Schedule updated_. Bila sebuah match keburu dimulai sebelum _Confirm_, perubahan ditolak dan host diminta melihat preview baru.
 
 ## 5. Di luar scope MVP (iterasi berikutnya)
 
@@ -171,13 +193,17 @@ Untuk pemain yang berhalangan/sakit. **Hanya host** yang bisa melakukan penggant
 
 ## 7. Keputusan
 
-| #   | Keputusan                                                                                           |
-| --- | --------------------------------------------------------------------------------------------------- |
-| A1  | ✅ Nilai X tennis scoring: tombol cepat 4 dan 6 + input bebas 1–12                                  |
-| A2  | ✅ Leaderboard berbasis Points won / Points lost / Diff — tidak ada W/D/L (lihat 4.7)               |
-| A3  | ✅ Docker Compose untuk **development lokal** dulu; konfigurasi production menyusul                 |
-| A4  | ❎ Dihapus — set difference tidak dipakai (digantikan sistem 4.7)                                   |
-| A5  | ✅ Mexicano ronde 1 memakai urutan acak; bye diprioritaskan ke pemain dengan bye paling sedikit     |
-| A6  | ✅ Match otomatis berstatus _Submitted_ saat kondisi selesai tercapai (live mode)                   |
-| A7  | ✅ Jika jumlah match antar pemain tidak sama, kriteria 1 leaderboard = **Avg points won per match** |
-| A8  | ✅ Temporary: pengganti = new player atau bye player. Permanent: new player saja                    |
+| #   | Keputusan                                                                                                   |
+| --- | ----------------------------------------------------------------------------------------------------------- |
+| A1  | ✅ Nilai X tennis scoring: tombol cepat 4 dan 6 + input bebas 1–12                                          |
+| A2  | ✅ Leaderboard berbasis Points won / Points lost / Diff — tidak ada W/D/L (lihat 4.7)                       |
+| A3  | ✅ Docker Compose untuk **development lokal** dulu; konfigurasi production menyusul                         |
+| A4  | ❎ Dihapus — set difference tidak dipakai (digantikan sistem 4.7)                                           |
+| A5  | ✅ Mexicano ronde 1 memakai urutan acak; bye diprioritaskan ke pemain dengan bye paling sedikit             |
+| A6  | ✅ Match otomatis berstatus _Submitted_ saat kondisi selesai tercapai (live mode)                           |
+| A7  | ✅ Jika jumlah match antar pemain tidak sama, kriteria 1 leaderboard = **Avg points won per match**         |
+| A8  | ✅ Temporary: pengganti = new player atau bye player. Permanent: new player saja                            |
+| A9  | ✅ Bye adil = pemain yang paling jarang duduk **sejak ia hadir** main lebih dulu (Americano & Mexicano)     |
+| A10 | ✅ Replace: jumlah ronde tetap. Add/Remove: jumlah ronde menyesuaikan                                       |
+| A11 | ✅ Perubahan jadwal Americano lewat preview + _Shuffle again_ + _Confirm_; shuffle juga tersedia kapan saja |
+| A12 | ✅ Tombol skor host di Admin berlabel **Score**; pemain yang keluar berlabel **Left**                       |

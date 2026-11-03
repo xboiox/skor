@@ -8,6 +8,8 @@ export {
   type MexicanoRoundInput,
 } from "./mexicano";
 export { repeatAsSecondLeg } from "./repeat";
+export { replanAmericano, type ReplanInput } from "./replan";
+export { countSitOuts, type PresentPlayer } from "./sit-outs";
 export {
   planSubstitution,
   type MatchStatus,

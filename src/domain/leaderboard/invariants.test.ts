@@ -30,7 +30,7 @@ function randomTournament(playerCount: number, courts: number, seed: number) {
     id,
     name: id,
     status: "active",
-    joinedRound: null,
+    joinedAs: null,
   }));
   return { roster, matches };
 }

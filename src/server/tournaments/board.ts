@@ -33,6 +33,7 @@ export type TournamentBoard = {
     readonly name: string;
     readonly status: "active" | "withdrawn";
     readonly joinedRound: number | null;
+    readonly joinedAs: "substitute" | "late" | null;
   }[];
   readonly rounds: readonly BoardRound[];
 };
@@ -53,6 +54,7 @@ export async function getTournamentBoard(
         name: players.name,
         status: players.status,
         joinedRound: players.joinedRound,
+        joinedAs: players.joinedAs,
       })
       .from(players)
       .where(eq(players.tournamentId, tournamentId))

@@ -62,15 +62,16 @@ Constraint `CHECK` memastikan kombinasi kolom scoring konsisten dengan `scoring_
 
 **players**
 
-| Kolom                | Tipe                       | Catatan                                              |
-| -------------------- | -------------------------- | ---------------------------------------------------- |
-| id                   | uuid PK                    |                                                      |
-| tournament_id        | uuid FK cascade            |                                                      |
-| name                 | text                       | unique per turnamen (case-insensitive)               |
-| position             | int                        | urutan input                                         |
-| status               | enum `active \| withdrawn` | default `active`                                     |
-| joined_round         | int null                   | null = sejak awal; diisi untuk pemain pengganti baru |
-| withdrawn_from_round | int null                   | diisi saat permanent withdraw                        |
+| Kolom                | Tipe                           | Catatan                                                                     |
+| -------------------- | ------------------------------ | --------------------------------------------------------------------------- |
+| id                   | uuid PK                        |                                                                             |
+| tournament_id        | uuid FK cascade                |                                                                             |
+| name                 | text                           | unique per turnamen (case-insensitive)                                      |
+| position             | int                            | urutan input                                                                |
+| status               | enum `active \| withdrawn`     | default `active`                                                            |
+| joined_round         | int null                       | null = sejak awal; diisi untuk pengganti baru dan pemain _Add player_       |
+| joined_as            | enum `substitute \| late` null | null = sejak awal; `late` = ditambahkan lewat _Add player_ (label **Late**) |
+| withdrawn_from_round | int null                       | diisi saat permanent withdraw atau _Remove player_                          |
 
 **rounds**
 
@@ -145,7 +146,8 @@ Undo = kembalikan `prev_state` dari event `point_*` terakhir yang belum di-undo.
 draft ──start──▶ active ──end──▶ finished
 ```
 
-- `draft`: pemain masih bisa ditambah/dihapus.
+- `draft`: pemain masih bisa ditambah/dihapus (dihapus permanen dari database).
+- `active`: pemain bisa ditambah (_Add player_) atau dikeluarkan (_Remove player_ → `withdrawn`, poin tetap) — lihat 4.5.
 - `start`: validasi ≥ 4 pemain, generate jadwal (Americano: semua ronde; Mexicano: ronde 1).
 
 ### 2.2 Round
@@ -241,8 +243,8 @@ byes     = n - playing
 
 Pemilihan bye (`selectByes`):
 
-1. **Keadilan (wajib):** pemain dengan **jumlah match dimainkan terbanyak** istirahat lebih dulu. Untuk pemain lama ini setara dengan "bye paling sedikit"; pemain pengganti baru (yang masih sedikit main) otomatis main dulu.
-2. **Di antara kandidat yang sama-sama layak** (jumlah main sama), dipilih kombinasi dengan **skor preferensi** tertinggi. Semua kombinasi dicoba bila ≤ 256, selebihnya 256 sampel acak.
+1. **Keadilan (wajib, A9):** pemain dengan **jumlah duduk paling sedikit sejak ia hadir** istirahat lebih dulu. `countSitOuts(history, players)` menghitung, untuk tiap pemain aktif, ronde riwayat sejak `joined_round` (atau ronde 1) di mana ia **tidak main** — bye, maupun digantikan sementara. Akibatnya: pemain bye yang ikut menggantikan (main lebih banyak) duduk lebih dulu; pemain yang digantikan main lebih dulu; pemain telat **tidak** dikejar menyusul jumlah mainnya.
+2. **Di antara kandidat yang sama-sama layak** (jumlah duduk sama), dipilih kombinasi dengan **skor preferensi** tertinggi. Semua kombinasi dicoba bila ≤ 256, selebihnya 256 sampel acak.
    - Default (Mexicano): hindari bye berturut-turut.
    - Americano: maksimalkan pasangan yang belum pernah berpartner di antara pemain yang main; bye berturut-turut hanya penalti kecil. (Aturan "hindari bye berturut-turut" yang kaku membuat dua grup bergantian terus dan tidak pernah berpasangan — mis. 8 pemain / 1 lapangan.)
 
@@ -260,7 +262,28 @@ Jadwal lengkap dibangun berulang dengan seed turunan (`deriveSeed`); dipilih yan
 
 Hasil terukur (seed 1, ≤ 24 pemain): mayoritas kombinasi tepat di batas bawah (mis. 8/2 → 7 ronde, 12/3 → 11, 16/4 → 15, 8/1 → 14); kasus bye sangat banyak (20–24 pemain di 1–2 lapangan) lebih 1–14 ronde. Semua < 0,5 detik; 40 pemain / 10 lapangan juga < 2 detik.
 
-**Repeat (home/away)** (`repeatAsSecondLeg`): salin ronde leg 1 dengan tim A/B ditukar, nomor ronde dilanjutkan, `leg = 2`. Ditolak bila sudah pernah di-repeat.
+**Repeat (home/away)** (`repeatAsSecondLeg`): salin ronde leg 1 dengan tim A/B ditukar, nomor ronde dilanjutkan, `leg = 2`. Ditolak bila sudah pernah di-repeat. Service memetakan pengganti permanent ke slot pemain lama dan mengembalikan slot pengganti temporary ke pemain aslinya. Bila hasilnya tidak memuat tepat pemain aktif (karena _Add_/_Remove player_), leg 2 dibuat baru dengan `replanAmericano` (mode _cover_, riwayat leg 2 kosong).
+
+### 4.2b Susun ulang ronde (`replanAmericano`, `src/domain/scheduling/replan.ts`)
+
+`generateAmericanoSchedule` adalah kasus khusus fungsi ini (riwayat kosong, mode _cover_).
+
+```ts
+replanAmericano({
+  history,      // PlannedRound[] — ronde yang dipertahankan (semua ronde < startRound)
+  players,      // { id, joinedRound }[] — pemain aktif, urut posisi
+  courts, seed,
+  startRound,   // nomor ronde pertama yang dibuat
+  leg,          // leg ronde-ronde baru
+  rounds,       // number (jumlah tetap) | "cover"
+}): Result<PlannedRound[], SchedulingError>
+```
+
+- Keadilan bye dari `countSitOuts` atas **seluruh** riwayat; cakupan pasangan dan sebaran lawan dari riwayat **leg yang sama**.
+- `rounds: number` (replace, shuffle): tepat sebanyak itu; percobaan terbaik = pasangan belum tercakup paling sedikit → lawan paling tersebar.
+- `rounds: "cover"` (add, remove, leg 2 baru): sampai semua pasangan pemain aktif dalam leg itu tercakup (atau batas `2 × batas bawah + 4`); bisa 0 ronde bila semuanya sudah tercakup.
+
+**Titik mulai.** Service memilih `startRound` = nomor terkecil `r ≥ minRound` sehingga **semua** ronde ≥ r belum dimulai (semua match `scheduled`). Ronde < r tetap apa adanya dan menjadi riwayat. `minRound`: replace temporary → `fromRound + 1`; replace permanent → `fromRound`; add/remove/shuffle → 1. Selain itu `startRound` tidak pernah lebih kecil dari ronde pertama leg yang sedang berjalan, dan selalu **setelah** ronde terakhir yang punya replace temporary (agar penyusunan ulang tidak membatalkan penggantian itu).
 
 ### 4.3 Mexicano (`generateMexicanoFirstRound`, `generateMexicanoRound`)
 
@@ -301,7 +324,21 @@ Aturan:
 8. **Permanent**: bye milik pemain lama di ronde-ronde berikutnya juga diambil alih pengganti (bentuk jadwal tetap).
 9. **Pemain baru sebagai pengganti temporary** ditandai `withdrawn` mulai ronde berikutnya (`withdrawn_from_round = fromRound + 1`) agar tidak ikut di-schedule Mexicano. Di leaderboard ditampilkan sebagai pemain pengganti.
 
-Service menyimpan hasilnya dalam satu transaksi (update slot match, byes, status pemain, baris `substitutions`) lalu `NOTIFY tournament.updated`.
+Service menyimpan hasilnya dalam satu transaksi (update slot match, byes, status pemain, baris `substitutions`) lalu `NOTIFY tournament.updated`. Americano: setelah slot diubah, ronde berikutnya yang belum dimulai disusun ulang (4.2b) dengan **jumlah ronde tetap**.
+
+### 4.5 Perubahan jadwal: Add / Remove / Shuffle (`src/server/tournaments/roster-change.ts`)
+
+| Aksi    | Americano                                                                   | Mexicano                                                  |
+| ------- | --------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Add     | pemain baru `joined_round = startRound`, `joined_as = late`; replan _cover_ | `joined_round = ronde terakhir + 1`; ikut di _Next round_ |
+| Remove  | `withdrawn`, `withdrawn_from_round = startRound`; replan _cover_            | `withdrawn` mulai ronde berikutnya                        |
+| Shuffle | replan jumlah tetap, seed baru                                              | tidak tersedia                                            |
+
+Validasi: Remove ditolak bila pemain masih punya match `scheduled` di ronde < `startRound` (Americano) atau di ronde mana pun (Mexicano) — host memakai replace temporary atau mengisi skor dulu. Minimal 4 pemain aktif tersisa; maksimal `MAX_PLAYERS`.
+
+**Preview → Shuffle → Confirm.** Setiap aksi (termasuk replace di Americano) punya endpoint `preview` yang tidak menulis apa pun dan mengembalikan `{ seed, planHash, rounds }` — `seed` acak bila tidak dikirim (_Shuffle again_ = preview tanpa seed). `planHash` = SHA-256 dari rencana (nomor ronde, nama pemain per slot dan bye). _Confirm_ mengirim `seed` + `planHash`; server menghitung ulang rencana dari state terbaru dengan seed itu dan menolak (`CONFLICT`, "The schedule changed — check the new preview.") bila hash berbeda — misalnya ada match yang keburu dimulai. Jadi yang disimpan selalu sama dengan yang dilihat host.
+
+**Penyimpanan.** Dalam satu transaksi dengan tournament `FOR UPDATE`: match ronde ≥ `startRound` dikunci `FOR UPDATE` dan dihapus (`status = 'scheduled'` saja; jumlah baris dicek), ronde-ronde itu dihapus, rencana baru disimpan (`saveRounds`), ronde `active` dipertahankan atau ronde `pending` terkecil diaktifkan, lalu `NOTIFY tournament.updated` dengan `reason: "schedule"`. Match `scheduled` tidak pernah punya `score_events`, jadi tidak ada riwayat skor yang hilang.
 
 ## 5. Leaderboard engine (`src/domain/leaderboard`)
 
@@ -363,10 +400,10 @@ Mexicano: service memakai urutan `rows` (mode `final`, hanya pemain `active`) se
 
 ### 6.2 Event
 
-| Event                | Payload                                                                      | Dikirim oleh                                                                       |
-| -------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `match.updated`      | `{ tournamentId, type, match }` — `match` = `MatchView` lengkap (± 400 byte) | Setiap perubahan skor/approval (`saveMatch`)                                       |
-| `tournament.updated` | `{ tournamentId, type }`                                                     | Ronde selesai, start, next round, repeat, end, replace player, tambah/hapus pemain |
+| Event                | Payload                                                                                                                   | Dikirim oleh                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `match.updated`      | `{ tournamentId, type, match }` — `match` = `MatchView` lengkap (± 400 byte)                                              | Setiap perubahan skor/approval (`saveMatch`)                                                |
+| `tournament.updated` | `{ tournamentId, type, reason? }` — `reason: "schedule"` saat jadwal disusun ulang (klien menampilkan _Schedule updated_) | Ronde selesai, start, next round, repeat, end, replace player, tambah/hapus pemain, shuffle |
 
 Payload divalidasi Zod saat diterima (`parseEvent`); payload rusak diabaikan dan dicatat.
 

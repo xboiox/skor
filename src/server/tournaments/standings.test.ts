@@ -47,6 +47,7 @@ function board(rounds: { number: number; matches: MatchView[] }[]): TournamentBo
       name: `Player ${id}`,
       status: "active",
       joinedRound: null,
+      joinedAs: null,
     })),
     rounds: rounds.map((r) => ({
       id: `r${r.number}`,

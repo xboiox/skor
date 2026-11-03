@@ -130,6 +130,20 @@
 - [x] Home membaca session: user login melihat "My tournaments", tanpa ajakan daftar (logo tidak lagi terlihat "logout")
 - [x] Test integration memakai jam relatif (tanggal tetap membuat turnamen guest "kedaluwarsa" seiring waktu)
 
+## Iterasi: perubahan pemain di tengah turnamen
+
+- [x] Dokumen: PRD 4.4/4.7/4.11–4.13 + A9–A12, SYSTEM_DESIGN 4.1/4.2b/4.5, UI_GUIDELINES 5.4/5.6, TECH_DOC
+- [x] Engine: bye adil berbasis jumlah duduk sejak hadir (`countSitOuts`, `selectByes`) — Americano & Mexicano
+- [x] Engine: `replanAmericano` (jumlah tetap / _cover_); `generateAmericanoSchedule` memakainya
+- [x] DB: kolom `players.joined_as` (`substitute` / `late`) + backfill
+- [x] Service: replan setelah replace (Americano, jumlah ronde tetap) + preview/seed/planHash
+- [x] Service: Add player / Remove player / Shuffle (preview + confirm, cek konflik)
+- [x] Repeat: kembalikan slot pengganti temporary; leg 2 baru bila daftar pemain berubah
+- [x] API: `/roster/preview`, `/roster`; substitutions menerima `seed`/`planHash`
+- [x] UI: tombol **Score**, **Change player** per ronde, halaman Add / Remove / Shuffle, preview ronde + _Shuffle again_
+- [x] Leaderboard: label **Left** dan **Late**; toast _Schedule updated_
+- [x] Test unit, integration, E2E (`roster.spec.ts`)
+
 ## Backlog (setelah MVP)
 
 - [ ] Team Americano, Team Mexicano, Mix Americano

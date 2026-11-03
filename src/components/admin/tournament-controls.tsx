@@ -31,6 +31,7 @@ export function TournamentControls({ board }: TournamentControlsProps) {
   const latest = board.rounds.at(-1);
   const latestDone = latest !== undefined && latest.matches.every((m) => m.status === "approved");
   const disabled = !isHydrated || isBusy;
+  const hasUpcoming = board.rounds.some((r) => r.matches.every((m) => m.status === "scheduled"));
 
   async function confirm(action: Confirmable) {
     if (await run(action, `${base}/${action}`, "POST")) setConfirming(null);
@@ -56,9 +57,22 @@ export function TournamentControls({ board }: TournamentControlsProps) {
         </button>
       )}
 
-      <Link href={`/t/${slug}/admin/replace`} className={SECONDARY_BUTTON_CLASS}>
-        Replace a player
-      </Link>
+      <div className="grid grid-cols-2 gap-3">
+        <Link href={`/t/${slug}/admin/replace`} className={`${SECONDARY_BUTTON_CLASS} text-base`}>
+          Replace a player
+        </Link>
+        <Link href={`/t/${slug}/admin/add`} className={`${SECONDARY_BUTTON_CLASS} text-base`}>
+          Add player
+        </Link>
+        <Link href={`/t/${slug}/admin/remove`} className={`${SECONDARY_BUTTON_CLASS} text-base`}>
+          Remove player
+        </Link>
+        {matchType === "americano" && hasUpcoming && (
+          <Link href={`/t/${slug}/admin/shuffle`} className={`${SECONDARY_BUTTON_CLASS} text-base`}>
+            Shuffle upcoming rounds
+          </Link>
+        )}
+      </div>
 
       {confirming ? (
         <div className="border-danger bg-surface flex flex-col gap-3 rounded-xl border-2 p-4">

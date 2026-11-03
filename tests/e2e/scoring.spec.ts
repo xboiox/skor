@@ -95,7 +95,7 @@ test("Mexicano: the next round opens once every result is approved", async ({
   ).toBeDisabled();
 
   for (let court = 0; court < 2; court += 1) {
-    await admin.getByRole("button", { name: "Edit", exact: true }).nth(court).click();
+    await admin.getByRole("button", { name: "Score", exact: true }).nth(court).click();
     const sheet = admin.getByRole("dialog", { name: "Set result (host)" });
     await sheet.getByRole("spinbutton").first().fill("10");
     await sheet.getByRole("spinbutton").last().fill("6");

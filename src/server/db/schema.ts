@@ -27,6 +27,8 @@ export const deuceRule = pgEnum("deuce_rule", ["golden_point", "advantage"]);
 export const tournamentStatus = pgEnum("tournament_status", ["draft", "active", "finished"]);
 export const accessRole = pgEnum("access_role", ["admin", "player"]);
 export const playerStatus = pgEnum("player_status", ["active", "withdrawn"]);
+/** How a player joined after round 1: as a substitute, or added late. null = from the start. */
+export const playerJoinedAs = pgEnum("player_joined_as", ["substitute", "late"]);
 export const roundStatus = pgEnum("round_status", ["pending", "active", "completed"]);
 export const matchStatus = pgEnum("match_status", [
   "scheduled",
@@ -198,6 +200,7 @@ export const players = pgTable(
     position: integer().notNull(),
     status: playerStatus().notNull().default("active"),
     joinedRound: integer(), // null = joined from the start
+    joinedAs: playerJoinedAs(),
     withdrawnFromRound: integer(),
     createdAt: createdAt(),
   },

@@ -10,7 +10,7 @@ describe("generateMexicanoRound", () => {
       ranking: RANKED,
       courts: 2,
       roundNumber: 3,
-      playedCounts: new Map(),
+      sitOutCounts: new Map(),
       previousByes: new Set(),
       seed: 1,
     });
@@ -28,14 +28,14 @@ describe("generateMexicanoRound", () => {
     });
   });
 
-  it("sits out the players who have played the most and keeps ranking order for the rest", () => {
+  it("sits out the players who have sat out the least and keeps ranking order for the rest", () => {
     const ranking = players(6);
-    const playedCounts = new Map(ranking.map((id) => [id, id === "p02" || id === "p05" ? 3 : 2]));
+    const sitOutCounts = new Map(ranking.map((id) => [id, id === "p02" || id === "p05" ? 0 : 1]));
     const result = generateMexicanoRound({
       ranking,
       courts: 2,
       roundNumber: 4,
-      playedCounts,
+      sitOutCounts,
       previousByes: new Set(),
       seed: 1,
     });
@@ -51,7 +51,7 @@ describe("generateMexicanoRound", () => {
       ranking: players(5),
       courts: 3,
       roundNumber: 2,
-      playedCounts: new Map(),
+      sitOutCounts: new Map(),
       previousByes: new Set(),
       seed: 1,
     });
@@ -64,7 +64,7 @@ describe("generateMexicanoRound", () => {
     const base = {
       courts: 1,
       roundNumber: 2,
-      playedCounts: new Map(),
+      sitOutCounts: new Map(),
       previousByes: new Set<string>(),
       seed: 1,
     };
@@ -77,7 +77,7 @@ describe("generateMexicanoRound", () => {
       ranking: RANKED,
       courts: 2,
       roundNumber: 0,
-      playedCounts: new Map(),
+      sitOutCounts: new Map(),
       previousByes: new Set(),
       seed: 1,
     });

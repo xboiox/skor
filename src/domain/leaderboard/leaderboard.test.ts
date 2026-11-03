@@ -3,7 +3,7 @@ import { computeLeaderboard } from "./leaderboard";
 import type { LeaderboardMatch, LeaderboardPlayer, MatchStatus } from "./types";
 
 function roster(...names: string[]): LeaderboardPlayer[] {
-  return names.map((name) => ({ id: name, name, status: "active", joinedRound: null }));
+  return names.map((name) => ({ id: name, name, status: "active", joinedAs: null }));
 }
 
 let matchId = 0;
@@ -61,7 +61,7 @@ describe("computeLeaderboard — stats", () => {
   it("credits points to whoever actually played the slot (substitutes)", () => {
     const players = [
       ...roster("A", "B", "C", "D"),
-      { id: "S", name: "S", status: "active" as const, joinedRound: 2 },
+      { id: "S", name: "S", status: "active" as const, joinedAs: "substitute" as const },
     ];
     const board = standings(players, [match(["S", "B"], ["C", "D"], 16, 8)]);
     expect(board.rows.find((r) => r.playerId === "S")).toMatchObject({
@@ -210,12 +210,14 @@ describe("computeLeaderboard — ranking", () => {
 });
 
 describe("computeLeaderboard — labels", () => {
-  it("labels withdrawn players and substitutes", () => {
+  it("labels players who left, substitutes and late joiners", () => {
     const players: LeaderboardPlayer[] = [
       ...roster("A", "B", "C"),
-      { id: "W", name: "W", status: "withdrawn", joinedRound: null },
-      { id: "S", name: "S", status: "active", joinedRound: 3 },
-      { id: "T", name: "T", status: "withdrawn", joinedRound: 2 }, // one-off temporary substitute
+      { id: "W", name: "W", status: "withdrawn", joinedAs: null },
+      { id: "S", name: "S", status: "active", joinedAs: "substitute" },
+      { id: "T", name: "T", status: "withdrawn", joinedAs: "substitute" }, // one-off temporary substitute
+      { id: "L", name: "L", status: "active", joinedAs: "late" },
+      { id: "X", name: "X", status: "withdrawn", joinedAs: "late" }, // added late, then left
     ];
     const labels = Object.fromEntries(
       standings(players, []).rows.map((r) => [r.playerId, r.label]),
@@ -227,6 +229,8 @@ describe("computeLeaderboard — labels", () => {
       W: "withdrawn",
       S: "substitute",
       T: "substitute",
+      L: "late",
+      X: "withdrawn",
     });
   });
 });

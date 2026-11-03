@@ -16,7 +16,8 @@ export type MexicanoRoundInput = {
   readonly ranking: readonly PlayerId[];
   readonly courts: number;
   readonly roundNumber: number;
-  readonly playedCounts: ReadonlyMap<PlayerId, number>;
+  /** Rounds each active player sat out since joining (`countSitOuts`). */
+  readonly sitOutCounts: ReadonlyMap<PlayerId, number>;
   readonly previousByes: ReadonlySet<PlayerId>;
   readonly seed: number;
 };
@@ -41,7 +42,7 @@ export function generateMexicanoRound(
   const byes = selectByes({
     playerIds: input.ranking,
     byeCount: capacity.byes,
-    playedCounts: input.playedCounts,
+    sitOutCounts: input.sitOutCounts,
     previousByes: input.previousByes,
     random: createRandom(input.seed),
   });
@@ -71,7 +72,7 @@ export function generateMexicanoFirstRound(
     ranking: shuffle(input.playerIds, createRandom(input.seed)),
     courts: input.courts,
     roundNumber: 1,
-    playedCounts: new Map(),
+    sitOutCounts: new Map(),
     previousByes: new Set(),
     seed: input.seed,
   });

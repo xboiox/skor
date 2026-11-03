@@ -4,19 +4,29 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FieldError } from "@/components/ui/field-error";
 import { Segmented } from "@/components/ui/segmented";
-import { INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
+import { INPUT_CLASS } from "@/components/ui/styles";
 import { useHydrated } from "@/hooks/use-hydrated";
-import { apiRequest } from "@/lib/api-client";
 import type { TournamentBoard } from "@/server/tournaments/board";
+import type { SchedulePreview } from "@/server/tournaments/schedule-plan";
+import { ChangeFooter } from "./change-footer";
+import { PlayerChoice } from "./player-choice";
 import { byeCandidates, roundOptions } from "./replace-options";
+import { SchedulePreviewCard } from "./schedule-preview";
+import { useScheduleChange } from "./use-schedule-change";
 
 interface ReplaceWizardProps {
   board: TournamentBoard;
+  /** Preselected round, from "Change player" on a round. */
+  initialRound: number | null;
 }
 
-type Preview = { inPlayer: { name: string }; affected: { round: number; court: number }[] };
+type Preview = {
+  inPlayer: { name: string };
+  affected: { round: number; court: number }[];
+  schedule: SchedulePreview | null;
+};
 
-export function ReplaceWizard({ board }: ReplaceWizardProps) {
+export function ReplaceWizard({ board, initialRound }: ReplaceWizardProps) {
   const router = useRouter();
   const isHydrated = useHydrated();
   const { id, slug, matchType } = board.tournament;
@@ -30,13 +40,12 @@ export function ReplaceWizard({ board }: ReplaceWizardProps) {
 
   const [outId, setOutId] = useState<string | null>(null);
   const [type, setType] = useState<"temporary" | "permanent">("temporary");
-  const [round, setRound] = useState<number | null>(null);
+  const [round, setRound] = useState<number | null>(initialRound);
   const [source, setSource] = useState<"new_player" | "bye_player">("new_player");
   const [name, setName] = useState("");
   const [byeId, setByeId] = useState<string | null>(null);
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [isBusy, setIsBusy] = useState(false);
+  const change = useScheduleChange<Preview>(`/api/tournaments/${id}/substitutions`);
+  const { preview, reset } = change;
 
   const options = outId ? roundOptions({ rounds, outPlayerId: outId, type, matchType }) : [];
   const fromRound = round !== null && options.includes(round) ? round : (options[0] ?? null);
@@ -55,29 +64,8 @@ export function ReplaceWizard({ board }: ReplaceWizardProps) {
         }
       : null;
 
-  const reset = () => {
-    setPreview(null);
-    setError(null);
-  };
-
-  async function call(path: string): Promise<Preview | null> {
-    if (!request) return null;
-    setIsBusy(true);
-    setError(null);
-    const result = await apiRequest<Preview>(`/api/tournaments/${id}/substitutions${path}`, {
-      method: "POST",
-      body: request,
-    });
-    setIsBusy(false);
-    if (!result.success) {
-      setError(result.error.message);
-      return null;
-    }
-    return result.data;
-  }
-
   async function confirm() {
-    if (await call("")) {
+    if (request && (await change.confirm(request))) {
       router.push(`/t/${slug}/admin`);
       router.refresh();
     }
@@ -85,30 +73,15 @@ export function ReplaceWizard({ board }: ReplaceWizardProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-2">
-        <h2 className="font-bold">1. Who can&apos;t play?</h2>
-        <div className="grid grid-cols-2 gap-2">
-          {active.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              aria-pressed={outId === p.id}
-              onClick={() => {
-                setOutId(p.id);
-                setRound(null);
-                reset();
-              }}
-              className={`min-h-12 rounded-xl border px-3 font-bold ${
-                outId === p.id
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-surface"
-              }`}
-            >
-              {p.name}
-            </button>
-          ))}
-        </div>
-      </section>
+      <PlayerChoice
+        label="1. Who can't play?"
+        players={active}
+        value={outId}
+        onChange={(value) => {
+          setOutId(value);
+          reset();
+        }}
+      />
 
       {outId && (
         <>
@@ -202,50 +175,38 @@ export function ReplaceWizard({ board }: ReplaceWizardProps) {
         </>
       )}
 
-      <FieldError message={error ?? undefined} />
+      <FieldError message={change.error ?? undefined} />
 
       {preview && (
-        <section role="status" className="border-primary bg-surface rounded-xl border-2 p-4">
-          <p className="font-bold">
-            {preview.inPlayer.name} will play{" "}
-            {preview.affected.length === 0
-              ? "from the next round that is created."
-              : preview.affected.map((a) => `round ${a.round} (court ${a.court})`).join(", ") + "."}
-          </p>
-          {type === "permanent" && (
-            <p className="text-muted text-sm">
-              The player who left keeps the points they already scored.
-            </p>
-          )}
-        </section>
+        <SchedulePreviewCard
+          summary={summaryOf(preview)}
+          note={
+            type === "permanent"
+              ? "The player who left keeps the points they already scored."
+              : undefined
+          }
+          schedule={preview.schedule}
+          highlight={[preview.inPlayer.name]}
+        />
       )}
 
-      <div className="pb-safe border-border bg-background/95 sticky bottom-0 -mx-4 flex gap-3 border-t px-4 pt-3 backdrop-blur">
-        {preview ? (
-          <>
-            <button type="button" onClick={reset} className={`${SECONDARY_BUTTON_CLASS} w-28`}>
-              Back
-            </button>
-            <button
-              type="button"
-              disabled={!isHydrated || isBusy}
-              onClick={confirm}
-              className={PRIMARY_BUTTON_CLASS}
-            >
-              {isBusy ? "Saving…" : "Confirm"}
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            disabled={!isHydrated || isBusy || !request}
-            onClick={async () => setPreview(await call("/preview"))}
-            className={PRIMARY_BUTTON_CLASS}
-          >
-            {isBusy ? "Checking…" : "Preview change"}
-          </button>
-        )}
-      </div>
+      <ChangeFooter
+        isHydrated={isHydrated}
+        busy={change.busy}
+        hasPreview={preview !== null}
+        canShuffle={(preview?.schedule?.rounds.length ?? 0) > 0}
+        canPreview={request !== null}
+        onPreview={() => request && change.requestPreview(request)}
+        onBack={reset}
+        onConfirm={confirm}
+      />
     </div>
   );
+}
+
+function summaryOf(preview: Preview): string {
+  const { inPlayer, affected } = preview;
+  if (affected.length === 0)
+    return `${inPlayer.name} will play from the next round that is created.`;
+  return `${inPlayer.name} will play ${affected.map((a) => `round ${a.round} (court ${a.court})`).join(", ")}.`;
 }
