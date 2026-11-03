@@ -61,6 +61,10 @@ test("each running round links to Change player, and results use Score", async (
   await admin.getByRole("link", { name: "Change player" }).first().click();
   await admin.waitForURL(/\/admin\/replace\?round=1$/);
   await expect(admin.getByRole("heading", { level: 1, name: "Replace a player" })).toBeVisible();
+  const choice = admin.locator("section", {
+    has: admin.getByRole("heading", { name: "1. Who can't play in round 1?" }),
+  });
+  await expect(choice.getByRole("button")).toHaveCount(8);
 });
 
 test("players see 'Schedule updated' when the host reshuffles", async ({ browser, baseURL }) => {

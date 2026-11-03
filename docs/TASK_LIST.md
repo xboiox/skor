@@ -143,6 +143,7 @@
 - [x] UI: tombol **Score**, **Change player** per ronde, halaman Add / Remove / Shuffle, preview ronde + _Shuffle again_
 - [x] Leaderboard: label **Left** dan **Late**; toast _Schedule updated_
 - [x] Test unit, integration, E2E (`roster.spec.ts`)
+- [x] Masukan uji live: Change player hanya menampilkan pemain di ronde itu; label tombol jadi **Shuffle next rounds**
 
 ## Backlog (setelah MVP)
 

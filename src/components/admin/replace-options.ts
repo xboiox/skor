@@ -35,3 +35,14 @@ export function byeCandidates(
     .filter((p) => p.status === "active" && byes.has(p.id))
     .map(({ id, name }) => ({ id, name }));
 }
+
+/** Active players with a match in that round (for "Change player" on a round). */
+export function playersInRound<P extends { id: string; status: "active" | "withdrawn" }>(
+  rounds: readonly RoundInfo[],
+  roundNumber: number,
+  players: readonly P[],
+): P[] {
+  const round = rounds.find((r) => r.number === roundNumber);
+  const playing = new Set(round?.matches.flatMap((m) => m.players) ?? []);
+  return players.filter((p) => p.status === "active" && playing.has(p.id));
+}

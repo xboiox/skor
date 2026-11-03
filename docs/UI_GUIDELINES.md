@@ -146,8 +146,8 @@ Bottom sheet daftar nama (bukan `<select>` kecil): list besar + kolom pencarian 
 ### 5.6 Admin
 
 - Kartu **Needs approval** paling atas dengan tombol `Approve` / `Score` / `Reject` besar per match.
-- Kontrol turnamen di bagian **Manage**: Next round (Mexicano), **Replace a player**, **Add player**, **Remove player**, **Shuffle upcoming rounds** (Americano, bila ada ronde yang belum dimulai), Repeat, End. Konfirmasi di dalam halaman untuk aksi yang tidak bisa dibatalkan (Repeat, End).
-- **All results**: tiap match punya tombol **Score** (isi atau koreksi skor oleh host — satu label untuk keduanya). Tiap ronde yang belum selesai punya tautan **Change player** → wizard replace dengan ronde itu sudah terpilih.
+- Kontrol turnamen di bagian **Manage**: Next round (Mexicano), **Replace a player**, **Add player**, **Remove player**, **Shuffle next rounds** (Americano, bila ada ronde yang belum dimulai), Repeat, End. Konfirmasi di dalam halaman untuk aksi yang tidak bisa dibatalkan (Repeat, End).
+- **All results**: tiap match punya tombol **Score** (isi atau koreksi skor oleh host — satu label untuk keduanya). Tiap ronde yang belum selesai punya tautan **Change player** → wizard replace dengan ronde itu sudah terpilih dan pilihan pemain dibatasi ke yang bermain di ronde itu ("Who can't play in round N?").
 - **Halaman perubahan pemain** (`/admin/replace`, `/admin/add`, `/admin/remove`, `/admin/shuffle`): satu kolom, tombol utama sticky di bawah. Alurnya **isi → Preview → Shuffle again / Confirm**:
   - Preview Americano menampilkan ronde-ronde berikutnya (kartu per ronde: court, dua tim, _Sitting out_), ringkasan "Rounds left: 6 → 8", dan nama yang terdampak di-highlight.
   - **Shuffle again** (tombol sekunder) mengacak ulang; **Confirm** (tombol utama) menyimpan. Mexicano: tanpa daftar ronde, cukup kalimat "From round N".

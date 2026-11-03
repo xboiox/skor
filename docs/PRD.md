@@ -67,7 +67,7 @@ Referensi produk: aplikasi sejenis seperti Padel Up.
 - **Kontrol host**:
   - **End tournament** kapan saja (selesai lebih awal).
   - **Repeat (home/away)** — Americano: mengulang seluruh jadwal putaran pertama sebagai putaran kedua. Bila daftar pemain berubah karena _Add_/_Remove_ (4.12), putaran kedua dibuat baru untuk pemain aktif karena cerminan tidak bisa dipakai.
-  - **Shuffle upcoming rounds** — Americano, kapan saja (4.13).
+  - **Shuffle next rounds** — Americano, kapan saja (4.13).
 
 ### 4.5 Input skor
 
@@ -153,7 +153,7 @@ Untuk pemain yang berhalangan/sakit. **Hanya host** yang bisa melakukan penggant
 - **Mexicano**: temporary sama seperti Americano (untuk ronde berjalan). Permanent → pemain di-withdraw, pemain baru menggantikan slotnya di ronde berjalan dan ikut di Next round berikutnya.
 - Setiap penggantian dicatat (siapa diganti, oleh siapa, ronde, jenis, oleh host siapa).
 - Jumlah match pemain jadi tidak sama → leaderboard memakai **Avg points per match** (lihat 4.7).
-- Dari halaman Admin, tiap ronde yang belum selesai punya tombol **Change player** yang membuka wizard ini dengan ronde sudah terpilih.
+- Dari halaman Admin, tiap ronde yang belum selesai punya tombol **Change player** yang membuka wizard ini dengan ronde sudah terpilih; pilihan "Who can't play?" hanya pemain yang bermain di ronde itu (yang sedang bye tidak ditampilkan).
 
 ### 4.12 Add / Remove player (setelah turnamen dimulai)
 
@@ -170,7 +170,7 @@ Untuk pemain yang berhalangan/sakit. **Hanya host** yang bisa melakukan penggant
 ### 4.13 Shuffle & preview jadwal (Americano)
 
 - Setiap perubahan pemain (replace / add / remove) menampilkan **preview** ronde-ronde berikutnya sebelum disimpan, dengan tombol **Shuffle again** (acak ulang, boleh berkali-kali) dan **Confirm**.
-- Tombol **Shuffle upcoming rounds** juga tersedia **kapan saja** di Admin (jumlah ronde tetap).
+- Tombol **Shuffle next rounds** juga tersedia **kapan saja** di Admin (jumlah ronde tetap).
 - Yang disusun ulang hanya ronde yang **belum dimulai sama sekali**; match dan skor yang sudah berjalan/selesai tidak berubah.
 - Pengacakan tidak melanggar aturan keadilan bye (A9) maupun aturan jumlah ronde.
 - Pemain baru melihat hasilnya setelah _Confirm_ (bukan setiap shuffle), dengan notifikasi _Schedule updated_. Bila sebuah match keburu dimulai sebelum _Confirm_, perubahan ditolak dan host diminta melihat preview baru.

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { AdminSubpage, loadRunningBoard } from "@/components/admin/admin-subpage";
 import { RosterChangeForm } from "@/components/admin/roster-change-form";
 
-export const metadata: Metadata = { title: "Shuffle upcoming rounds", robots: { index: false } };
+export const metadata: Metadata = { title: "Shuffle next rounds", robots: { index: false } };
 
 export default async function ShufflePage({ params }: PageProps<"/t/[slug]/admin/shuffle">) {
   const { slug } = await params;
@@ -12,7 +12,7 @@ export default async function ShufflePage({ params }: PageProps<"/t/[slug]/admin
   if (board.tournament.matchType !== "americano") redirect(`/t/${slug}/admin`);
 
   return (
-    <AdminSubpage slug={slug} title="Shuffle upcoming rounds">
+    <AdminSubpage slug={slug} title="Shuffle next rounds">
       <RosterChangeForm board={board} action="shuffle" />
     </AdminSubpage>
   );

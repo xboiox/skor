@@ -10,7 +10,7 @@ import type { TournamentBoard } from "@/server/tournaments/board";
 import type { SchedulePreview } from "@/server/tournaments/schedule-plan";
 import { ChangeFooter } from "./change-footer";
 import { PlayerChoice } from "./player-choice";
-import { byeCandidates, roundOptions } from "./replace-options";
+import { byeCandidates, playersInRound, roundOptions } from "./replace-options";
 import { SchedulePreviewCard } from "./schedule-preview";
 import { useScheduleChange } from "./use-schedule-change";
 
@@ -46,6 +46,9 @@ export function ReplaceWizard({ board, initialRound }: ReplaceWizardProps) {
   const [byeId, setByeId] = useState<string | null>(null);
   const change = useScheduleChange<Preview>(`/api/tournaments/${id}/substitutions`);
   const { preview, reset } = change;
+  // From "Change player" on a round: only that round's players.
+  const inRound = initialRound !== null ? playersInRound(rounds, initialRound, board.players) : [];
+  const choices = inRound.length > 0 ? inRound : active;
 
   const options = outId ? roundOptions({ rounds, outPlayerId: outId, type, matchType }) : [];
   const fromRound = round !== null && options.includes(round) ? round : (options[0] ?? null);
@@ -74,8 +77,10 @@ export function ReplaceWizard({ board, initialRound }: ReplaceWizardProps) {
   return (
     <div className="flex flex-col gap-6">
       <PlayerChoice
-        label="1. Who can't play?"
-        players={active}
+        label={
+          inRound.length > 0 ? `1. Who can't play in round ${initialRound}?` : "1. Who can't play?"
+        }
+        players={choices}
         value={outId}
         onChange={(value) => {
           setOutId(value);

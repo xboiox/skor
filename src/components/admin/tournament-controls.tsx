@@ -69,7 +69,7 @@ export function TournamentControls({ board }: TournamentControlsProps) {
         </Link>
         {matchType === "americano" && hasUpcoming && (
           <Link href={`/t/${slug}/admin/shuffle`} className={`${SECONDARY_BUTTON_CLASS} text-base`}>
-            Shuffle upcoming rounds
+            Shuffle next rounds
           </Link>
         )}
       </div>

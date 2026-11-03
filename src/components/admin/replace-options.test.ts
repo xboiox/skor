@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byeCandidates, roundOptions } from "./replace-options";
+import { byeCandidates, playersInRound, roundOptions } from "./replace-options";
 
 const match = (id: string, round: number, status: string, players: string[]) => ({
   id,
@@ -59,5 +59,22 @@ describe("byeCandidates", () => {
     ];
     expect(byeCandidates(ROUNDS, 3, players)).toEqual([{ id: "b", name: "Budi" }]);
     expect(byeCandidates(ROUNDS, 2, players)).toEqual([]);
+  });
+});
+
+describe("playersInRound", () => {
+  const players = [
+    { id: "a", name: "Andi", status: "active" as const },
+    { id: "b", name: "Budi", status: "active" as const },
+    { id: "d", name: "Dewi", status: "withdrawn" as const },
+    { id: "e", name: "Eko", status: "active" as const },
+  ];
+
+  it("lists active players with a match in that round, not those sitting out", () => {
+    expect(playersInRound(ROUNDS, 3, players).map((p) => p.id)).toEqual(["a", "e"]);
+  });
+
+  it("is empty for a round that does not exist", () => {
+    expect(playersInRound(ROUNDS, 9, players)).toEqual([]);
   });
 });
