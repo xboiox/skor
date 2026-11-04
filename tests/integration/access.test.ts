@@ -1,8 +1,14 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { AppError } from "@/lib/api-response";
 import {
   getPlayerToken,
+  getSharedToken,
+  grantCoHostToken,
   issueAccessTokens,
+  listCoHostTokens,
+  resetAdminToken,
+  revokeCoHostToken,
   verifyAccessToken,
 } from "@/server/access/access-repository";
 import {
@@ -89,13 +95,67 @@ describe("access tokens", () => {
     expect(stored).not.toContain(tokens.player);
   });
 
-  it("can show the player link again but never the admin link", async () => {
+  it("can show the admin and player links again, stored encrypted", async () => {
     const t = await createTournament("abc123");
     const tokens = await issueAccessTokens(db, t.id);
     expect(await getPlayerToken(db, t.id)).toBe(tokens.player);
-    const rows = await sql`select role, token_ciphertext from access_tokens order by role`;
-    expect(rows.find((r) => r.role === "admin")?.token_ciphertext).toBeNull();
-    expect(rows.find((r) => r.role === "player")?.token_ciphertext).not.toContain(tokens.player);
+    expect(await getSharedToken(db, t.id, "admin")).toBe(tokens.admin);
+    const rows = await sql`select token_ciphertext from access_tokens`;
+    const stored = rows.map((r) => r.token_ciphertext as string).join(" ");
+    expect(stored).not.toContain(tokens.admin);
+    expect(stored).not.toContain(tokens.player);
+  });
+
+  it("cannot show an admin link issued before links were encrypted", async () => {
+    const t = await createTournament("abc123");
+    await issueAccessTokens(db, t.id);
+    await sql`update access_tokens set token_ciphertext = null where role = 'admin'`;
+    expect(await getSharedToken(db, t.id, "admin")).toBeNull();
+  });
+
+  it("Reset link replaces the admin link but keeps co-host links", async () => {
+    const t = await createTournament("abc123");
+    const tokens = await issueAccessTokens(db, t.id);
+    const [andi] = await db
+      .insert(players)
+      .values({ tournamentId: t.id, name: "Andi", position: 0 })
+      .returning();
+    const coHost = await grantCoHostToken(db, t.id, andi!.id);
+
+    const fresh = await resetAdminToken(db, t.id);
+    expect(await verifyAccessToken(db, "abc123", "admin", tokens.admin)).toBeNull();
+    expect(await verifyAccessToken(db, "abc123", "admin", fresh)).toMatchObject({
+      coHostPlayerId: null,
+    });
+    expect(await verifyAccessToken(db, "abc123", "admin", coHost)).not.toBeNull();
+    expect(await getSharedToken(db, t.id, "admin")).toBe(fresh);
+  });
+
+  it("co-host links belong to one active player and can be revoked", async () => {
+    const t = await createTournament("abc123");
+    await issueAccessTokens(db, t.id);
+    const [andi, budi] = await db
+      .insert(players)
+      .values([
+        { tournamentId: t.id, name: "Andi", position: 0 },
+        { tournamentId: t.id, name: "Budi", position: 1 },
+      ])
+      .returning();
+
+    const token = await grantCoHostToken(db, t.id, andi!.id);
+    expect(await grantCoHostToken(db, t.id, andi!.id)).toBe(token);
+    await grantCoHostToken(db, t.id, budi!.id);
+    expect((await listCoHostTokens(db, t.id)).map((c) => c.playerId)).toEqual([andi!.id, budi!.id]);
+    expect(await verifyAccessToken(db, "abc123", "admin", token)).toMatchObject({
+      id: t.id,
+      coHostPlayerId: andi!.id,
+    });
+
+    await db.update(players).set({ status: "withdrawn" }).where(eq(players.id, andi!.id));
+    expect(await verifyAccessToken(db, "abc123", "admin", token)).toBeNull();
+
+    await revokeCoHostToken(db, t.id, budi!.id);
+    expect((await listCoHostTokens(db, t.id)).map((c) => c.playerId)).toEqual([andi!.id]);
   });
 
   it("returns null for the player link of an unknown tournament", async () => {
@@ -154,13 +214,29 @@ describe("guards", () => {
     await expect(requireHost(context({}, owner.id), t)).resolves.toEqual({
       role: "host",
       userId: owner.id,
+      coHostPlayerId: null,
     });
   });
 
   it("requireHost accepts a valid admin cookie (guest host)", async () => {
     const { t, tokens } = await setup();
     const ctx = context({ [accessCookieName("admin", t.slug)]: tokens.admin });
-    await expect(requireHost(ctx, t)).resolves.toEqual({ role: "host", userId: null });
+    await expect(requireHost(ctx, t)).resolves.toEqual({
+      role: "host",
+      userId: null,
+      coHostPlayerId: null,
+    });
+  });
+
+  it("requireHost accepts a co-host link and says which player it is", async () => {
+    const { t, andi } = await setup();
+    const token = await grantCoHostToken(db, t.id, andi.id);
+    const ctx = context({ [accessCookieName("admin", t.slug)]: token });
+    await expect(requireHost(ctx, t)).resolves.toEqual({
+      role: "host",
+      userId: null,
+      coHostPlayerId: andi.id,
+    });
   });
 
   it("requireHost refuses anonymous visitors with UNAUTHENTICATED", async () => {

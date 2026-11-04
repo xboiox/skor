@@ -8,6 +8,7 @@ import { FieldError } from "@/components/ui/field-error";
 import { useHydrated } from "@/hooks/use-hydrated";
 import type { MatchView } from "@/server/matches/view";
 import type { TournamentBoard } from "@/server/tournaments/board";
+import { NextStepCard } from "./next-step-card";
 import { useHostAction } from "./use-host-action";
 
 interface ResultsPanelProps {
@@ -15,7 +16,7 @@ interface ResultsPanelProps {
   finalHint: string;
 }
 
-/** Approval queue on top, then every round's results with a host "Edit" for corrections. */
+/** Approval queue on top, then every round's results with a host "Score" for corrections. */
 export function ResultsPanel({ board, finalHint }: ResultsPanelProps) {
   const isHydrated = useHydrated();
   const { run, error, busyKey, isBusy } = useHostAction();
@@ -148,6 +149,7 @@ export function ResultsPanel({ board, finalHint }: ResultsPanelProps) {
             )}
           </details>
         ))}
+        <NextStepCard board={board} />
       </section>
 
       {editing && (

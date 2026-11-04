@@ -73,7 +73,7 @@ describe("realtime hub", () => {
     await applyScoreAction(db, {
       matchId: match.id,
       expectedVersion: 0,
-      actor: { role: "host", userId: null },
+      actor: { role: "host", userId: null, coHostPlayerId: null },
       action: { type: "point", team: "A" },
     });
 

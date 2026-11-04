@@ -13,7 +13,7 @@ export function useHostAction() {
   async function run(
     key: string,
     url: string,
-    method: "POST" | "PATCH",
+    method: "POST" | "PUT" | "PATCH" | "DELETE",
     body: unknown = {},
   ): Promise<boolean> {
     setBusyKey(key);

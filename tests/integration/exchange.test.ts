@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { issueAccessTokens } from "@/server/access/access-repository";
+import { grantCoHostToken, issueAccessTokens } from "@/server/access/access-repository";
 import { exchangeAccessLink } from "@/server/access/exchange";
-import { tournaments } from "@/server/db/schema";
+import { players, tournaments } from "@/server/db/schema";
 import { connectTestDb, truncateAll } from "./test-db";
 
 const { sql, db } = connectTestDb();
@@ -45,14 +45,16 @@ describe("exchangeAccessLink", () => {
     });
     expect(result).toMatchObject({
       redirectTo: "/t/abc123/admin",
-      cookie: {
-        name: "skor_admin_abc123",
-        value: tokens.admin,
-        options: { httpOnly: true, secure: true },
-      },
+      cookies: [
+        {
+          name: "skor_admin_abc123",
+          value: tokens.admin,
+          options: { httpOnly: true, secure: true },
+        },
+      ],
     });
     // Cookie lives as long as the guest tournament (≈ 7 days)
-    expect(result!.cookie.options.maxAge).toBeGreaterThan(7 * 24 * 3600 - 60);
+    expect(result!.cookies[0]!.options.maxAge).toBeGreaterThan(7 * 24 * 3600 - 60);
   });
 
   it("sends player links to the player view", async () => {
@@ -65,8 +67,30 @@ describe("exchangeAccessLink", () => {
     });
     expect(result).toMatchObject({
       redirectTo: "/t/abc123/play",
-      cookie: { name: "skor_player_abc123" },
+      cookies: [{ name: "skor_player_abc123" }],
     });
+  });
+
+  it("a co-host link also opens the player link and chooses the co-host in I am", async () => {
+    const { t, tokens } = await guestTournament("abc123", DAY_MS);
+    const [andi] = await db
+      .insert(players)
+      .values({ tournamentId: t.id, name: "Andi", position: 0 })
+      .returning();
+    const token = await grantCoHostToken(db, t.id, andi!.id);
+
+    const result = await exchangeAccessLink(db, {
+      slug: "abc123",
+      role: "admin",
+      token,
+      isSecure: true,
+    });
+    expect(result?.redirectTo).toBe("/t/abc123/admin");
+    expect(result?.cookies.map((c) => [c.name, c.value])).toEqual([
+      ["skor_admin_abc123", token],
+      ["skor_player_abc123", tokens.player],
+      ["skor_me_abc123", andi!.id],
+    ]);
   });
 
   it("rejects a wrong token, a wrong role and an unknown role", async () => {

@@ -5,7 +5,7 @@ export type ClientResponse<T> =
   | Extract<ApiResponse<T>, { success: true }>
   | { success: false; data: null; error: Omit<ApiError, "code"> & { code: ClientErrorCode } };
 
-type RequestOptions = { method: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown };
+type RequestOptions = { method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown };
 
 function failure(code: ClientErrorCode, message: string): ClientResponse<never> {
   return { success: false, data: null, error: { code, message } };

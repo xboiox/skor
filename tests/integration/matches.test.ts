@@ -10,7 +10,7 @@ import { startTournament } from "@/server/tournaments/start";
 import { connectTestDb, truncateAll } from "./test-db";
 
 const { sql, db } = connectTestDb();
-const HOST: Actor = { role: "host", userId: null };
+const HOST: Actor = { role: "host", userId: null, coHostPlayerId: null };
 
 function input(overrides: Partial<CreateTournamentInput> = {}): CreateTournamentInput {
   return {

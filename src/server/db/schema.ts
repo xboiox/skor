@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigserial,
   boolean,
   check,
@@ -182,11 +183,21 @@ export const accessTokens = pgTable(
       .notNull()
       .references(() => tournaments.id, { onDelete: "cascade" }),
     role: accessRole().notNull(),
+    // Set = a co-host's personal admin link (role admin) for this player.
+    playerId: uuid().references((): AnyPgColumn => players.id, { onDelete: "cascade" }),
     tokenHash: text().notNull().unique(), // SHA-256 of the token, used for lookups
-    tokenCiphertext: text(), // player link only: AES-256-GCM so it can be shown again (admin: null)
+    // AES-256-GCM so the link can be shown again (null: an admin link issued before co-hosts).
+    tokenCiphertext: text(),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex("access_tokens_tournament_role_unique").on(t.tournamentId, t.role)],
+  (t) => [
+    uniqueIndex("access_tokens_tournament_role_unique")
+      .on(t.tournamentId, t.role)
+      .where(sql`${t.playerId} is null`),
+    uniqueIndex("access_tokens_player_unique")
+      .on(t.playerId)
+      .where(sql`${t.playerId} is not null`),
+  ],
 );
 
 export const players = pgTable(

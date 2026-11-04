@@ -52,7 +52,7 @@ export async function loadHostTournament(
 
 export function actorOf(access: HostAccess | PlayerAccess): Actor {
   return access.role === "host"
-    ? { role: "host", userId: access.userId }
+    ? { role: "host", userId: access.userId, coHostPlayerId: access.coHostPlayerId }
     : { role: "player", playerId: access.playerId };
 }
 

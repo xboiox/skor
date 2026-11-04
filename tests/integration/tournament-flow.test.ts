@@ -18,7 +18,7 @@ import { startTournament } from "@/server/tournaments/start";
 import { connectTestDb, truncateAll } from "./test-db";
 
 const { sql, db } = connectTestDb();
-const HOST: Actor = { role: "host", userId: null };
+const HOST: Actor = { role: "host", userId: null, coHostPlayerId: null };
 const names = (n: number) => Array.from({ length: n }, (_, i) => `P${i + 1}`);
 
 async function started(overrides: Partial<CreateTournamentInput>) {

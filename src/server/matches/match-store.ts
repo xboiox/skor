@@ -8,7 +8,11 @@ import { toMatchView, type MatchRow, type MatchView } from "./view";
 import { notifyTournament } from "@/server/realtime/notify";
 
 export type Actor =
-  | { readonly role: "host"; readonly userId: string | null }
+  | {
+      readonly role: "host";
+      readonly userId: string | null;
+      readonly coHostPlayerId: string | null;
+    }
   | { readonly role: "player"; readonly playerId: string };
 
 export type LockedMatch = {
@@ -79,7 +83,9 @@ export async function saveMatch(
     matchId: locked.match.id,
     action: event.action,
     actorRole: event.actor.role,
-    actorPlayerId: event.actor.role === "player" ? event.actor.playerId : null,
+    // A co-host acts as host but is also a player: keep who it was.
+    actorPlayerId:
+      event.actor.role === "player" ? event.actor.playerId : event.actor.coHostPlayerId,
     actorUserId: event.actor.role === "host" ? event.actor.userId : null,
     prevState: snapshotOf(locked.match),
   });

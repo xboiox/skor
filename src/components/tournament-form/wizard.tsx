@@ -4,11 +4,11 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AppHeader } from "@/components/app-header";
 import { BackButton } from "@/components/navigation/back-button";
 import { FieldError } from "@/components/ui/field-error";
-import { INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
+import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { apiRequest } from "@/lib/api-client";
-import { formatLongDate } from "@/lib/format";
 import { CreatedScreen, type CreatedTournament } from "./created-screen";
+import { DetailsFields } from "./details-fields";
 import {
   browserStorage,
   clearDraft,
@@ -114,40 +114,7 @@ export function CreateTournamentWizard({ today, isSignedIn }: WizardProps) {
             <h1 className="text-3xl font-extrabold tracking-tight">New tournament</h1>
           </div>
 
-          {step === 0 && (
-            <div className="flex flex-col gap-4">
-              <label className="flex flex-col gap-1.5">
-                <span className="font-semibold">Tournament name</span>
-                <input
-                  value={state.name}
-                  maxLength={100}
-                  onChange={(e) => update({ name: e.currentTarget.value })}
-                  placeholder="Friday Americano"
-                  className={INPUT_CLASS}
-                />
-                <FieldError message={errors.name} />
-              </label>
-              <label className="flex flex-col gap-1.5">
-                <span className="font-semibold">Date</span>
-                <input
-                  type="date"
-                  value={state.date}
-                  onChange={(e) => update({ date: e.currentTarget.value })}
-                  aria-describedby="date-readable"
-                  className={INPUT_CLASS}
-                />
-                {/* The picker's own format follows the device language; spell the date out. */}
-                <span
-                  id="date-readable"
-                  aria-live="polite"
-                  className="text-muted text-sm font-semibold"
-                >
-                  {formatLongDate(state.date) ?? "Pick a date"}
-                </span>
-                <FieldError message={errors.date} />
-              </label>
-            </div>
-          )}
+          {step === 0 && <DetailsFields state={state} errors={errors} onChange={update} />}
           {step === 1 && <FormatStep state={state} errors={errors} onChange={update} />}
           {step === 2 && (
             <PlayersStep

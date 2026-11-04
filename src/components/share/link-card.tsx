@@ -11,13 +11,22 @@ interface LinkCardProps {
   shareText: string;
   /** Server-rendered SVG; when given, a "Show QR" button lets players scan it at the venue. */
   qrSvg?: string;
+  /** Share pages show the QR straight away. */
+  isQrInitiallyOpen?: boolean;
 }
 
 const COPIED_MS = 2000;
 
-export function LinkCard({ title, description, url, shareText, qrSvg }: LinkCardProps) {
+export function LinkCard({
+  title,
+  description,
+  url,
+  shareText,
+  qrSvg,
+  isQrInitiallyOpen = false,
+}: LinkCardProps) {
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
-  const [isQrOpen, setIsQrOpen] = useState(false);
+  const [isQrOpen, setIsQrOpen] = useState(isQrInitiallyOpen);
   const canShare = useCanShare();
 
   async function copy() {

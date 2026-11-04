@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { settingsSchema } from "./tournament";
 
 const version = z.number().int().min(0);
 const score = z.number().int().min(0).max(999);
@@ -50,6 +51,8 @@ export const rosterChangeSchema = z.intersection(
     z.object({ action: z.literal("shuffle") }),
   ]),
 );
+
+export const settingsChangeSchema = settingsSchema.extend(planOptionsSchema.shape);
 
 type WithoutPlanOptions<T> = T extends unknown ? Omit<T, "seed" | "planHash"> : never;
 

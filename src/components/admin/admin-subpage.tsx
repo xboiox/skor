@@ -3,23 +3,35 @@ import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { AppHeader } from "@/components/app-header";
 import { AppError } from "@/lib/api-response";
-import { requireHost } from "@/server/access/guards";
+import { requireHost, type AccessContext, type HostAccess } from "@/server/access/guards";
 import { getAccessContext } from "@/server/http/request-context";
 import { getTournamentBoard, type TournamentBoard } from "@/server/tournaments/board";
 import { findLiveTournamentBySlug } from "@/server/tournaments/repository";
 
-/** Host-only board of a running tournament; anyone else (or a finished event) goes to admin. */
-export async function loadRunningBoard(slug: string): Promise<TournamentBoard> {
+export type HostBoard = {
+  readonly ctx: AccessContext;
+  readonly host: HostAccess;
+  readonly board: TournamentBoard;
+};
+
+/** Host-only board of any tournament state; anyone else goes to admin (which explains). */
+export async function loadHostBoard(slug: string): Promise<HostBoard> {
   const ctx = await getAccessContext();
   const tournament = await findLiveTournamentBySlug(ctx.db, slug);
   if (!tournament) notFound();
+  let host: HostAccess;
   try {
-    await requireHost(ctx, tournament);
+    host = await requireHost(ctx, tournament);
   } catch (err) {
     if (err instanceof AppError) redirect(`/t/${slug}/admin`);
     throw err;
   }
-  const board = (await getTournamentBoard(ctx.db, tournament.id))!;
+  return { ctx, host, board: (await getTournamentBoard(ctx.db, tournament.id))! };
+}
+
+/** Host-only board of a running tournament; anyone else (or a finished event) goes to admin. */
+export async function loadRunningBoard(slug: string): Promise<TournamentBoard> {
+  const { board } = await loadHostBoard(slug);
   if (board.tournament.status !== "active") redirect(`/t/${slug}/admin`);
   return board;
 }
@@ -27,11 +39,13 @@ export async function loadRunningBoard(slug: string): Promise<TournamentBoard> {
 interface AdminSubpageProps {
   slug: string;
   title: string;
+  /** "Cancel" for forms; pages that change nothing say "Done". */
+  backLabel?: string;
   children: ReactNode;
 }
 
 /** Header with Cancel back to admin, then a single-column form. */
-export function AdminSubpage({ slug, title, children }: AdminSubpageProps) {
+export function AdminSubpage({ slug, title, backLabel = "Cancel", children }: AdminSubpageProps) {
   return (
     <div className="flex flex-1 flex-col">
       <AppHeader
@@ -40,7 +54,7 @@ export function AdminSubpage({ slug, title, children }: AdminSubpageProps) {
             href={`/t/${slug}/admin`}
             className="text-primary flex min-h-12 items-center px-3 font-semibold"
           >
-            Cancel
+            {backLabel}
           </Link>
         }
       />

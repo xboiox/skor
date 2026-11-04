@@ -52,13 +52,17 @@ Constraint `CHECK` memastikan kombinasi kolom scoring konsisten dengan `scoring_
 
 **access_tokens**
 
-| Kolom         | Tipe                   | Catatan            |
-| ------------- | ---------------------- | ------------------ |
-| id            | uuid PK                |                    |
-| tournament_id | uuid FK cascade        |                    |
-| role          | enum `admin \| player` |                    |
-| token_hash    | text unique            | SHA-256 dari token |
-| created_at    | timestamptz            |                    |
+| Kolom            | Tipe                   | Catatan                                                                      |
+| ---------------- | ---------------------- | ---------------------------------------------------------------------------- |
+| id               | uuid PK                |                                                                              |
+| tournament_id    | uuid FK cascade        |                                                                              |
+| role             | enum `admin \| player` |                                                                              |
+| player_id        | uuid FK cascade null   | diisi = link co-host pribadi (role `admin`) untuk pemain itu                 |
+| token_hash       | text unique            | SHA-256 dari token (untuk lookup)                                            |
+| token_ciphertext | text null              | AES-256-GCM agar link bisa ditampilkan lagi (null = admin lama, perlu reset) |
+| created_at       | timestamptz            |                                                                              |
+
+Unik: `(tournament_id, role)` untuk baris tanpa `player_id` (satu link admin umum + satu link player); `player_id` unik untuk link co-host.
 
 **players**
 
@@ -149,6 +153,7 @@ draft ──start──▶ active ──end──▶ finished
 - `draft`: pemain masih bisa ditambah/dihapus (dihapus permanen dari database).
 - `active`: pemain bisa ditambah (_Add player_) atau dikeluarkan (_Remove player_ → `withdrawn`, poin tetap) — lihat 4.5.
 - `start`: validasi ≥ 4 pemain, generate jadwal (Americano: semua ronde; Mexicano: ronde 1).
+- `active`: info & pengaturan bisa diubah lewat _Edit tournament_ — lihat 4.6.
 
 ### 2.2 Round
 
@@ -340,6 +345,15 @@ Validasi: Remove ditolak bila pemain masih punya match `scheduled` di ronde < `s
 
 **Penyimpanan.** Dalam satu transaksi dengan tournament `FOR UPDATE`: match ronde ≥ `startRound` dikunci `FOR UPDATE` dan dihapus (`status = 'scheduled'` saja; jumlah baris dicek), ronde-ronde itu dihapus, rencana baru disimpan (`saveRounds`), ronde `active` dipertahankan atau ronde `pending` terkecil diaktifkan, lalu `NOTIFY tournament.updated` dengan `reason: "schedule"`. Match `scheduled` tidak pernah punya `score_events`, jadi tidak ada riwayat skor yang hilang.
 
+### 4.6 Edit tournament (`src/server/tournaments/settings.ts`)
+
+Satu transaksi dengan tournament `FOR UPDATE` (`lockRunningTournament`), status harus `active`:
+
+- **Nama, tanggal**: divalidasi seperti saat create, langsung disimpan.
+- **Format skor**: ditolak (`INVALID_STATE`) bila ada match `in_progress` / `submitted` — "Finish or approve the matches in play first." Pindah jenis (rally ↔ tennis) ditolak bila ada match yang bukan `scheduled`. Konfigurasi skor dibaca dari tournament saat match dikunci, jadi match berikutnya langsung memakai format baru; skor tersimpan tidak diubah.
+- **Lapangan**: `1 ≤ courts ≤ min(20, floor(pemain aktif / 4))`. Americano → setelah `courts` diperbarui, ronde ≥ `replanStartRound` disusun ulang dengan `planUpcoming(…, "cover")` — protokol preview / `seed` / `planHash` / penyimpanan sama dengan 4.5 (endpoint `settings/preview`). Mexicano → hanya disimpan; _Next round_ membaca `courts` terbaru.
+- `NOTIFY tournament.updated` (`reason: "schedule"` bila jadwal disusun ulang).
+
 ## 5. Leaderboard engine (`src/domain/leaderboard`)
 
 ```ts
@@ -419,11 +433,11 @@ Aksi skor: `POST /api/matches/:id/actions { action, expectedVersion }` → baris
 
 ## 7. Akses & token
 
-| Peran  | Cara mendapat akses                                                       |
-| ------ | ------------------------------------------------------------------------- |
-| Host   | Session user = `owner_id`, **atau** cookie admin token valid              |
-| Player | Cookie player token valid + `playerId` pilihan "I am …" (cookie terpisah) |
-| Viewer | Siapa pun dengan `slug`                                                   |
+| Peran  | Cara mendapat akses                                                                                                      |
+| ------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Host   | Session user = `owner_id`, **atau** cookie admin token valid (link admin umum, atau link co-host milik pemain **aktif**) |
+| Player | Cookie player token valid + `playerId` pilihan "I am …" (cookie terpisah)                                                |
+| Viewer | Siapa pun dengan `slug`                                                                                                  |
 
 Alur link (`src/app/t/[slug]/enter/[role]/route.ts` → `exchangeAccessLink`):
 
@@ -446,7 +460,11 @@ Guard (`src/server/access/guards.ts`), menerima `{ db, cookies, userId }` agar b
 
 Cookie identitas divalidasi sebagai UUID sebelum dipakai di query (cookie bisa dimanipulasi).
 
-Token admin hanya ditampilkan **sekali** saat turnamen dibuat (dengan tombol copy & peringatan untuk guest). Player token juga disimpan **terenkripsi** (`access_tokens.token_ciphertext`, AES-256-GCM, kunci diturunkan dari `AUTH_SECRET`) agar player link bisa ditampilkan ulang di halaman admin (QR, share ulang) tanpa membuat token baru yang memutus akses pemain yang sudah masuk. Bila `AUTH_SECRET` diganti, player link lama tidak bisa ditampilkan lagi (perlu diterbitkan ulang).
+**Co-host.** Link co-host = token role `admin` dengan `player_id`. `requireHost` mengembalikan `{ role: "host", userId, coHostPlayerId }`; token co-host hanya valid selama pemainnya `active`. Saat link co-host ditukar (`/enter/admin`), server memasang tiga cookie: admin (token co-host), player (player token yang didekripsi) dan identitas `skor_me_{slug}` = pemain itu — jadi bila hak co-host dicabut (baris token dihapus), ia tetap pemain biasa. Aksi co-host dicatat sebagai `actor_role = host` dengan `actor_player_id` = co-host.
+
+**Reset link.** `POST /api/tournaments/:id/admin-link/reset` mengganti token admin umum (hash + ciphertext baru); ditolak (`FORBIDDEN`) untuk co-host. Respons memasang cookie admin baru di perangkat yang me-reset, agar host tidak terkunci. Link co-host tidak ikut berubah.
+
+Token admin umum dan link co-host disimpan **terenkripsi** juga (A15), sehingga bisa ditampilkan lagi di halaman share. Turnamen lama (sebelum migrasi 0005) hanya punya hash token admin: halaman share meminta _Reset link_. Player token juga disimpan **terenkripsi** (`access_tokens.token_ciphertext`, AES-256-GCM, kunci diturunkan dari `AUTH_SECRET`) agar player link bisa ditampilkan ulang di halaman admin (QR, share ulang) tanpa membuat token baru yang memutus akses pemain yang sudah masuk. Bila `AUTH_SECRET` diganti, player link lama tidak bisa ditampilkan lagi (perlu diterbitkan ulang).
 
 ## 8. Cleanup guest
 

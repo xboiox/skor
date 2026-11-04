@@ -58,6 +58,16 @@ export const createTournamentSchema = z.object({
 });
 
 export type CreateTournamentInput = z.infer<typeof createTournamentSchema>;
+
+/** Edit tournament: what can change while it runs (not the match type or the players). */
+export const settingsSchema = createTournamentSchema.pick({
+  name: true,
+  date: true,
+  courts: true,
+  scoring: true,
+});
+
+export type SettingsInput = z.infer<typeof settingsSchema>;
 export type ScoringInput = z.infer<typeof scoringSchema>;
 
 const LIST_MARKER = /^(?:[-*•]|\d+[.)])\s*/;

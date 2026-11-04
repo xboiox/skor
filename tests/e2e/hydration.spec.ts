@@ -19,7 +19,7 @@ function collectHydrationErrors(page: Page): string[] {
   return errors;
 }
 
-test("the admin page hydrates cleanly when Web Share is available", async ({
+test("the admin and share pages hydrate cleanly when Web Share is available", async ({
   browser,
   baseURL,
 }) => {
@@ -29,6 +29,8 @@ test("the admin page hydrates cleanly when Web Share is available", async ({
   const errors = collectHydrationErrors(admin);
 
   await openReady(admin, `/t/${created.slug}/admin`);
+  await expect(admin.getByRole("heading", { name: "Manage" })).toBeVisible();
+  await openReady(admin, `/t/${created.slug}/admin/share/player`);
   await expect(admin.getByRole("button", { name: "Share" }).first()).toBeVisible();
   expect(errors).toEqual([]);
 });

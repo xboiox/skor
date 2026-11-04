@@ -4,7 +4,7 @@ import { AppError } from "@/lib/api-response";
 import type { Database } from "@/server/db/client";
 import { players } from "@/server/db/schema";
 import { findLiveTournamentBySlug, type TournamentRef } from "@/server/tournaments/repository";
-import { verifyAccessToken } from "./access-repository";
+import { verifyAccessToken, type VerifiedToken } from "./access-repository";
 import { accessCookieName, identityCookieName, type AccessRole } from "./tokens";
 
 const playerIdSchema = z.uuid();
@@ -20,24 +20,39 @@ export type AccessContext = {
 
 type GuardTournament = Pick<TournamentRef, "id" | "slug" | "ownerId">;
 
-export type HostAccess = { readonly role: "host"; readonly userId: string | null };
+export type HostAccess = {
+  readonly role: "host";
+  readonly userId: string | null;
+  /** Set when the host is a co-host (a player with a personal admin link). */
+  readonly coHostPlayerId: string | null;
+};
 export type PlayerAccess = { readonly role: "player"; readonly playerId: string };
+
+async function cookieToken(
+  ctx: AccessContext,
+  t: GuardTournament,
+  role: AccessRole,
+): Promise<VerifiedToken | null> {
+  const token = ctx.cookies.get(accessCookieName(role, t.slug))?.value;
+  if (!token) return null;
+  const match = await verifyAccessToken(ctx.db, t.slug, role, token);
+  return match?.id === t.id ? match : null;
+}
 
 async function hasValidCookie(
   ctx: AccessContext,
   t: GuardTournament,
   role: AccessRole,
 ): Promise<boolean> {
-  const token = ctx.cookies.get(accessCookieName(role, t.slug))?.value;
-  if (!token) return false;
-  const match = await verifyAccessToken(ctx.db, t.slug, role, token);
-  return match?.id === t.id;
+  return (await cookieToken(ctx, t, role)) !== null;
 }
 
 async function findHost(ctx: AccessContext, t: GuardTournament): Promise<HostAccess | null> {
-  if (ctx.userId && t.ownerId === ctx.userId) return { role: "host", userId: ctx.userId };
-  if (await hasValidCookie(ctx, t, "admin")) return { role: "host", userId: ctx.userId };
-  return null;
+  if (ctx.userId && t.ownerId === ctx.userId) {
+    return { role: "host", userId: ctx.userId, coHostPlayerId: null };
+  }
+  const admin = await cookieToken(ctx, t, "admin");
+  return admin ? { role: "host", userId: ctx.userId, coHostPlayerId: admin.coHostPlayerId } : null;
 }
 
 /** Anonymous visitors get UNAUTHENTICATED; known users or players without host rights get FORBIDDEN. */

@@ -146,7 +146,10 @@ Bottom sheet daftar nama (bukan `<select>` kecil): list besar + kolom pencarian 
 ### 5.6 Admin
 
 - Kartu **Needs approval** paling atas dengan tombol `Approve` / `Score` / `Reject` besar per match.
-- Kontrol turnamen di bagian **Manage**: Next round (Mexicano), **Replace a player**, **Add player**, **Remove player**, **Shuffle next rounds** (Americano, bila ada ronde yang belum dimulai), Repeat, End. Konfirmasi di dalam halaman untuk aksi yang tidak bisa dibatalkan (Repeat, End).
+- Bagian **Share** (di atas Manage): tiga kotak sejajar **Public / Player / Admin** → halaman share masing-masing (5.7).
+- Kontrol turnamen di bagian **Manage**: grid 2 kolom **Replace a player**, **Add player**, **Remove player**, **Shuffle next rounds** (Americano, bila ada ronde yang belum dimulai), lalu baris **Edit tournament** / **End tournament**. Teks tombol yang turun ke dua baris tetap rata tengah.
+- **Di bawah ronde terakhir** (All results): Mexicano → tombol utama **Start round N** (nonaktif "Approve all of round N to continue" sampai ronde selesai). Americano → setelah semua ronde _Approved_, kartu **"All N rounds are done."** dengan **Repeat (home/away)** (leg 1) atau ajakan _End tournament_ (leg 2). Konfirmasi di dalam halaman untuk aksi yang tidak bisa dibatalkan (Repeat, End).
+- **Edit tournament** (`/admin/edit`): nama, tanggal, format skor, lapangan. Tombol **Save**; bila jumlah lapangan Americano diubah tombolnya menjadi **Preview change** → preview ronde → _Shuffle again_ / _Confirm_ (sama seperti halaman perubahan pemain).
 - **All results**: tiap match punya tombol **Score** (isi atau koreksi skor oleh host — satu label untuk keduanya). Tiap ronde yang belum selesai punya tautan **Change player** → wizard replace dengan ronde itu sudah terpilih dan pilihan pemain dibatasi ke yang bermain di ronde itu ("Who can't play in round N?").
 - **Halaman perubahan pemain** (`/admin/replace`, `/admin/add`, `/admin/remove`, `/admin/shuffle`): satu kolom, tombol utama sticky di bawah. Alurnya **isi → Preview → Shuffle again / Confirm**:
   - Preview Americano menampilkan ronde-ronde berikutnya (kartu per ronde: court, dua tim, _Sitting out_), ringkasan "Rounds left: 6 → 8", dan nama yang terdampak di-highlight.
@@ -157,7 +160,8 @@ Bottom sheet daftar nama (bukan `<select>` kecil): list besar + kolom pencarian 
 ### 5.7 Share links
 
 - Tombol **Share** memakai **Web Share API** (langsung ke WhatsApp dll.), fallback ke _Copy link_.
-- **QR code** untuk Player link & Public link — pemain cukup scan di venue.
+- Halaman share (`/admin/share/public|player|admin`): judul, penjelasan siapa yang memakai link itu, URL (read-only, select on focus), **Copy** / **Share**, lalu **QR** yang langsung tampil (cukup besar untuk di-scan dari HP lain).
+- **Admin**: setelah link admin umum ada tombol sekunder **Reset link** (konfirmasi di halaman: "The old admin link stops working."); disembunyikan untuk co-host. Lalu daftar **Co-hosts**: checklist pemain aktif (checkbox besar, min. 48 px). Pemain yang dicentang menampilkan link pribadinya dengan Copy / Share / **Show QR**.
 
 ### 5.8 Landing
 

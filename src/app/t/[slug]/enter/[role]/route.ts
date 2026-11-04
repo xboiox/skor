@@ -33,7 +33,8 @@ export const GET = withErrorHandling(
 
     // Build from APP_URL: behind Docker or a proxy, request.url carries the internal host (e.g. 0.0.0.0).
     const response = NextResponse.redirect(new URL(exchange.redirectTo, APP_URL), 303);
-    response.cookies.set(exchange.cookie.name, exchange.cookie.value, exchange.cookie.options);
+    for (const cookie of exchange.cookies)
+      response.cookies.set(cookie.name, cookie.value, cookie.options);
     response.headers.set("referrer-policy", "no-referrer");
     return response;
   },

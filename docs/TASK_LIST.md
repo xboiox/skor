@@ -145,6 +145,16 @@
 - [x] Test unit, integration, E2E (`roster.spec.ts`)
 - [x] Masukan uji live: Change player hanya menampilkan pemain di ronde itu; label tombol jadi **Shuffle next rounds**
 
+## Iterasi: share, co-host & edit tournament
+
+- [x] Dokumen: PRD 4.4/4.9/4.10/4.14/4.15 + A13–A16, SYSTEM_DESIGN 1.1/2.1/4.6/7, UI_GUIDELINES 5.6/5.7, TECH_DOC
+- [x] UI: teks tombol rata tengah; Start round N / Repeat di bawah ronde terakhir (Repeat setelah semua ronde selesai)
+- [x] Edit tournament: nama, tanggal, format skor (jenis sama, tanpa match berjalan), lapangan (Americano: preview + replan)
+- [x] DB: `access_tokens.player_id` + ciphertext link admin (migrasi 0005)
+- [x] Share: halaman Public / Player / Admin dengan QR; _Reset link_
+- [x] Co-host: checklist pemain, link pribadi (admin + player + identitas), cabut hak, audit `actor_player_id`
+- [x] Test unit, integration, E2E (`share.spec.ts`, `edit-tournament.spec.ts`)
+
 ## Backlog (setelah MVP)
 
 - [ ] Team Americano, Team Mexicano, Mix Americano

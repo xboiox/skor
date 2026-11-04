@@ -126,8 +126,11 @@ test("QR codes and ending the tournament", async ({ browser, baseURL }) => {
   const admin = await host.newPage();
   await openReady(admin, `/t/${created.slug}/admin`);
 
-  await admin.getByRole("button", { name: "Show QR" }).first().click();
+  await admin.getByRole("link").filter({ hasText: "Enter scores" }).click();
+  await expect(admin.getByRole("heading", { level: 1, name: "Player link" })).toBeVisible();
   await expect(admin.getByRole("img", { name: "QR code" })).toBeVisible();
+  await admin.getByRole("link", { name: "Done" }).click();
+  await admin.waitForURL(/\/admin$/);
 
   await admin.getByRole("button", { name: "End tournament" }).click();
   await admin.getByRole("button", { name: "Yes", exact: true }).click();

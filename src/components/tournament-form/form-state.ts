@@ -2,6 +2,7 @@ import {
   createTournamentSchema,
   parsePlayerList,
   type CreateTournamentInput,
+  type ScoringInput,
 } from "@/lib/validation/tournament";
 
 export type FormState = {
@@ -16,6 +17,17 @@ export type FormState = {
   readonly deuce: "golden_point" | "advantage";
   readonly players: readonly string[];
 };
+
+export type ScoringFormState = Pick<
+  FormState,
+  "scoringType" | "totalPoints" | "tennisMode" | "tennisGames" | "deuce"
+>;
+
+export function toScoringInput(state: ScoringFormState): ScoringInput {
+  return state.scoringType === "rally"
+    ? { type: "rally", totalPoints: state.totalPoints }
+    : { type: "tennis", mode: state.tennisMode, games: state.tennisGames, deuce: state.deuce };
+}
 
 export const STEPS = ["Details", "Format", "Players", "Review"] as const;
 const REVIEW_STEP = 3;
@@ -48,10 +60,7 @@ export function toCreateInput(state: FormState): CreateTournamentInput {
     date: state.date,
     matchType: state.matchType,
     courts: state.courts,
-    scoring:
-      state.scoringType === "rally"
-        ? { type: "rally", totalPoints: state.totalPoints }
-        : { type: "tennis", mode: state.tennisMode, games: state.tennisGames, deuce: state.deuce },
+    scoring: toScoringInput(state),
     players: [...state.players],
   };
 }
