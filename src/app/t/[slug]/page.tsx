@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { AppHeader } from "@/components/app-header";
 import { LeaderboardTable } from "@/components/leaderboard/leaderboard-table";
-import { MatchCard } from "@/components/play/match-card";
 import { LiveUpdates } from "@/components/realtime/live-updates";
+import { RoundBrowser } from "@/components/rounds/round-browser";
+import { roundPanelsOf } from "@/components/rounds/round-panel";
 import { TournamentNav } from "@/components/tournament/tournament-nav";
 import { SegmentLinks } from "@/components/ui/segment-links";
 import { AppError } from "@/lib/api-response";
@@ -87,48 +88,8 @@ function Rounds({
   meId: string | null;
   isLinked: boolean;
 }) {
-  const names = new Map(board.players.map((p) => [p.id, p.name]));
-  const ordered = [...board.rounds].sort((a, b) => {
-    const rank = (s: string) => (s === "active" ? 0 : s === "pending" ? 1 : 2);
-    return (
-      rank(a.status) - rank(b.status) ||
-      (a.status === "completed" ? b.number - a.number : a.number - b.number)
-    );
-  });
   return (
-    <div className="flex flex-col gap-6">
-      {ordered.map((round) => (
-        <section key={round.id} className="flex flex-col gap-2">
-          <h2 className="font-bold">
-            Round {round.number}
-            <span className="text-muted">
-              {" "}
-              ·{" "}
-              {round.status === "active"
-                ? "now"
-                : round.status === "pending"
-                  ? "upcoming"
-                  : "finished"}
-            </span>
-          </h2>
-          {round.matches.map((match) => (
-            <MatchCard
-              key={match.id}
-              slug={board.tournament.slug}
-              match={match}
-              names={names}
-              meId={meId}
-              isLinked={isLinked}
-            />
-          ))}
-          {round.byes.length > 0 && (
-            <p className="text-muted text-sm">
-              Sitting out: {round.byes.map((id) => names.get(id)).join(", ")}
-            </p>
-          )}
-        </section>
-      ))}
-    </div>
+    <RoundBrowser rounds={board.rounds} meId={meId} panels={roundPanelsOf(board, meId, isLinked)} />
   );
 }
 

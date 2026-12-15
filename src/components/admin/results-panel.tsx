@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { MATCH_STATUS_LABEL } from "@/components/play/match-card";
+import { RoundBrowser } from "@/components/rounds/round-browser";
+import { roundPhase } from "@/components/rounds/round-tabs";
 import { FinalSheet } from "@/components/scoring/final-sheet";
 import { FieldError } from "@/components/ui/field-error";
 import { useHydrated } from "@/hooks/use-hydrated";
 import type { MatchView } from "@/server/matches/view";
-import type { TournamentBoard } from "@/server/tournaments/board";
+import type { BoardRound, TournamentBoard } from "@/server/tournaments/board";
 import { NextStepCard } from "./next-step-card";
 import { useHostAction } from "./use-host-action";
 
@@ -97,58 +99,25 @@ export function ResultsPanel({ board, finalHint }: ResultsPanelProps) {
 
       <section className="flex flex-col gap-3">
         <h2 className="font-bold">All results</h2>
-        {board.rounds.map((round) => (
-          <details
-            key={round.id}
-            open={round.status === "active"}
-            className="border-border bg-surface rounded-xl border p-4"
-          >
-            <summary className="min-h-8 font-semibold">
-              Round {round.number} ·{" "}
-              {round.status === "completed"
-                ? "complete"
-                : round.status === "active"
-                  ? "now"
-                  : "upcoming"}
-            </summary>
-            <ul className="mt-3 flex flex-col gap-3">
-              {round.matches.map((match) => (
-                <li key={match.id} className="flex items-center justify-between gap-3">
-                  <span className="flex flex-col text-sm">
-                    <span className="font-semibold">
-                      {team(match.teamA)} <span className="text-muted">vs</span> {team(match.teamB)}
-                    </span>
-                    <span className="text-muted">
-                      Court {match.court} · {MATCH_STATUS_LABEL[match.status]}
-                      {match.status !== "scheduled" && (
-                        <span className="tabular text-foreground font-bold">
-                          {" "}
-                          · {match.scoreA}–{match.scoreB}
-                        </span>
-                      )}
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => setEditing(match)}
-                    className="border-border min-h-12 shrink-0 rounded-xl border px-4 font-bold disabled:opacity-50"
-                  >
-                    Score
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {isRunning && round.status !== "completed" && (
-              <Link
-                href={`/t/${board.tournament.slug}/admin/replace?round=${round.number}`}
-                className="text-primary mt-2 flex min-h-12 items-center font-semibold"
-              >
-                Change player
-              </Link>
-            )}
-          </details>
-        ))}
+        <RoundBrowser
+          rounds={board.rounds}
+          meId={null}
+          panels={Object.fromEntries(
+            board.rounds.map((round) => [
+              round.id,
+              <AdminRoundPanel
+                key={round.id}
+                round={round}
+                slug={board.tournament.slug}
+                team={team}
+                name={(id) => names.get(id) ?? "?"}
+                canChangePlayer={isRunning && round.status !== "completed"}
+                isDisabled={disabled}
+                onScore={setEditing}
+              />,
+            ]),
+          )}
+        />
         <NextStepCard board={board} />
       </section>
 
@@ -172,6 +141,74 @@ export function ResultsPanel({ board, finalHint }: ResultsPanelProps) {
             if (ok) setEditing(null);
           }}
         />
+      )}
+    </div>
+  );
+}
+
+interface AdminRoundPanelProps {
+  round: BoardRound;
+  slug: string;
+  team: (ids: readonly [string, string]) => string;
+  name: (id: string) => string;
+  canChangePlayer: boolean;
+  isDisabled: boolean;
+  onScore: (match: MatchView) => void;
+}
+
+/** One round in All results: each match with its host "Score", plus Change player while it runs. */
+function AdminRoundPanel({
+  round,
+  slug,
+  team,
+  name,
+  canChangePlayer,
+  isDisabled,
+  onScore,
+}: AdminRoundPanelProps) {
+  return (
+    <div className="border-border bg-surface flex flex-col gap-3 rounded-xl border p-4">
+      <h3 className="font-semibold">
+        Round {round.number} · {roundPhase(round)}
+      </h3>
+      <ul className="flex flex-col gap-3">
+        {round.matches.map((match) => (
+          <li key={match.id} className="flex items-center justify-between gap-3">
+            <span className="flex flex-col text-sm">
+              <span className="font-semibold">
+                {team(match.teamA)} <span className="text-muted">vs</span> {team(match.teamB)}
+              </span>
+              <span className="text-muted">
+                Court {match.court} · {MATCH_STATUS_LABEL[match.status]}
+                {match.status !== "scheduled" && (
+                  <span className="tabular text-foreground font-bold">
+                    {" "}
+                    · {match.scoreA}–{match.scoreB}
+                  </span>
+                )}
+              </span>
+            </span>
+            <button
+              type="button"
+              disabled={isDisabled}
+              onClick={() => onScore(match)}
+              className="border-border min-h-12 shrink-0 rounded-xl border px-4 font-bold disabled:opacity-50"
+            >
+              Score
+            </button>
+          </li>
+        ))}
+      </ul>
+      {round.byes.length > 0 && (
+        <p className="text-muted text-sm">Sitting out: {round.byes.map(name).join(", ")}</p>
+      )}
+      {canChangePlayer && (
+        <Link
+          href={`/t/${slug}/admin/replace?round=${round.number}`}
+          className="text-primary flex min-h-12 items-center font-semibold"
+        >
+          Change player
+        </Link>
       )}
     </div>
   );

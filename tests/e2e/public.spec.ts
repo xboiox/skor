@@ -37,6 +37,40 @@ test("anyone with the public link sees the leaderboard, without player or host t
   await expect(page.locator('a[href*="/match/"]')).toHaveCount(0); // cards are not links for viewers
 });
 
+test("rounds are number buttons; a finished round shows one-line results", async ({
+  browser,
+  baseURL,
+}) => {
+  const { created, host } = await startedTournament(browser, baseURL!);
+  const admin = await host.newPage();
+  await openReady(admin, `/t/${created.slug}/admin`);
+  for (let court = 0; court < 2; court += 1) {
+    await expect(admin.getByText("Round 1 · now")).toBeVisible();
+    await admin.getByRole("button", { name: "Score", exact: true }).nth(court).click();
+    const sheet = admin.getByRole("dialog", { name: "Set result (host)" });
+    await sheet.getByRole("spinbutton").first().fill("10");
+    await sheet.getByRole("spinbutton").last().fill("6");
+    await sheet.getByRole("button", { name: "Submit" }).click();
+    await expect(sheet).toHaveCount(0);
+  }
+  await expect(admin.getByText("Round 2 · now")).toBeVisible();
+
+  const page = await (await newDevice(browser)).newPage();
+  await openReady(page, `${created.links.public}?tab=rounds`);
+  const rounds = page.getByRole("group", { name: "Rounds" });
+  await expect(rounds.getByRole("button")).toHaveCount(7);
+  await expect(page.getByRole("heading", { name: /Round 2 · now/ })).toBeVisible();
+  await expect(rounds.getByRole("button", { name: "Round 2, now, needs a score" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+  await rounds.getByRole("button", { name: "Round 1, finished" }).click();
+  await expect(page.getByRole("heading", { name: /Round 1 · finished/ })).toBeVisible();
+  await expect(page.getByText("10–6")).toHaveCount(2);
+  await expect(page.getByRole("heading", { name: /Round 2 · now/ })).toHaveCount(0);
+});
+
 test("live scores show as provisional until the host approves them", async ({
   browser,
   baseURL,

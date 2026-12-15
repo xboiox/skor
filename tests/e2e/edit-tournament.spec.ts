@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openReady, startedTournament } from "./helpers";
 
-/** Scores every round in turn: only the round in play is open, so its Score is the first visible. */
+/** Scores every round in turn: only the round in play is shown, so its Score is the first one. */
 async function scoreRounds(admin: Page, count: number) {
   for (let round = 1; round <= count; round += 1) {
     // Wait for the refresh after the previous result, or Score opens a stale match version.

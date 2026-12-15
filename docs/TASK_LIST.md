@@ -155,6 +155,13 @@
 - [x] Co-host: checklist pemain, link pribadi (admin + player + identitas), cabut hak, audit `actor_player_id`
 - [x] Test unit, integration, E2E (`share.spec.ts`, `edit-tournament.spec.ts`)
 
+## Iterasi: tombol ronde
+
+- [x] Dokumen: UI_GUIDELINES 5.2/5.6/5.9
+- [x] Logika tanda ronde & pilihan awal (`round-tabs.ts`) + test unit
+- [x] UI: tombol ronde di Rounds tab publik, Play view, dan All results admin; baris ringkas untuk match Final
+- [x] E2E disesuaikan (satu ronde tampil dalam satu waktu)
+
 ## Backlog (setelah MVP)
 
 - [ ] Team Americano, Team Mexicano, Mix Americano

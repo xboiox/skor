@@ -104,7 +104,8 @@ Portrait — dua panel tim membagi layar, **tap di mana saja pada panel = +1 poi
 └─────────────────────────┘
 ```
 
-- Match yang melibatkan pemain terpilih ditandai/di-pin paling atas.
+- Match yang melibatkan pemain terpilih ditandai/di-pin paling atas (**Your next match**).
+- Di bawahnya daftar ronde memakai **tombol ronde** (5.9).
 - Tap kartu → layar scoring.
 
 ### 5.3 "I am …"
@@ -150,7 +151,7 @@ Bottom sheet daftar nama (bukan `<select>` kecil): list besar + kolom pencarian 
 - Kontrol turnamen di bagian **Manage**: grid 2 kolom **Replace a player**, **Add player**, **Remove player**, **Shuffle next rounds** (Americano, bila ada ronde yang belum dimulai), lalu baris **Edit tournament** / **End tournament**. Teks tombol yang turun ke dua baris tetap rata tengah.
 - **Di bawah ronde terakhir** (All results): Mexicano → tombol utama **Start round N** (nonaktif "Approve all of round N to continue" sampai ronde selesai). Americano → setelah semua ronde _Approved_, kartu **"All N rounds are done."** dengan **Repeat (home/away)** (leg 1) atau ajakan _End tournament_ (leg 2). Konfirmasi di dalam halaman untuk aksi yang tidak bisa dibatalkan (Repeat, End).
 - **Edit tournament** (`/admin/edit`): nama, tanggal, format skor, lapangan. Tombol **Save**; bila jumlah lapangan Americano diubah tombolnya menjadi **Preview change** → preview ronde → _Shuffle again_ / _Confirm_ (sama seperti halaman perubahan pemain).
-- **All results**: tiap match punya tombol **Score** (isi atau koreksi skor oleh host — satu label untuk keduanya). Tiap ronde yang belum selesai punya tautan **Change player** → wizard replace dengan ronde itu sudah terpilih dan pilihan pemain dibatasi ke yang bermain di ronde itu ("Who can't play in round N?").
+- **All results**: memakai **tombol ronde** (5.9); isi ronde terpilih tampil dalam satu kotak. Tiap match punya tombol **Score** (isi atau koreksi skor oleh host — satu label untuk keduanya). Tiap ronde yang belum selesai punya tautan **Change player** → wizard replace dengan ronde itu sudah terpilih dan pilihan pemain dibatasi ke yang bermain di ronde itu ("Who can't play in round N?").
 - **Halaman perubahan pemain** (`/admin/replace`, `/admin/add`, `/admin/remove`, `/admin/shuffle`): satu kolom, tombol utama sticky di bawah. Alurnya **isi → Preview → Shuffle again / Confirm**:
   - Preview Americano menampilkan ronde-ronde berikutnya (kartu per ronde: court, dua tim, _Sitting out_), ringkasan "Rounds left: 6 → 8", dan nama yang terdampak di-highlight.
   - **Shuffle again** (tombol sekunder) mengacak ulang; **Confirm** (tombol utama) menyimpan. Mexicano: tanpa daftar ronde, cukup kalimat "From round N".
@@ -196,6 +197,37 @@ Bottom sheet daftar nama (bukan `<select>` kecil): list besar + kolom pencarian 
 - Tombol utama tetap **Create tournament**; akun ditawarkan, bukan dipaksakan.
 - Halaman membaca **session** (dirender per request): user yang login melihat **My tournaments** di kanan atas, dan bagian "Free account" serta kalimat opsi guest **disembunyikan** — menekan logo dari dashboard tidak lagi terlihat seperti logout.
 - Footer sticky memakai latar **solid** (bukan transparan) agar teks di belakangnya tidak tembus.
+
+### 5.9 Tombol ronde (Rounds tab, Play view, All results admin)
+
+Ronde tidak lagi ditampilkan berurutan ke bawah: semua ronde jadi **deretan tombol nomor**, dan hanya isi ronde yang dipilih yang tampil di bawahnya — halaman tidak memanjang seiring bertambahnya ronde.
+
+```
+┌─────────────────────────┐
+│ [✓1] [✓2] [✓3] [4•] [5] [6] │  ← 6 per baris, tinggi 48px
+│ [ 7] [ 8] …             │
+│ ✓ Finished  ● Needs a score  ◷ Awaiting approval  _4_ You play │
+│ Round 4 · now           │
+│ ┌ Court 1 · Live ──────┐│  ← belum Final: kartu besar
+│ │ Andi / Budi      9   ││
+│ │ Citra / Dewi     6   ││
+│ └──────────────────────┘│
+│ Ct 2 Eka/Fajar 14–10 Gita/Hadi │  ← Final: baris ringkas
+│ Sitting out: Indra      │
+└─────────────────────────┘
+```
+
+- **Grid 6 kolom**, tombol min. 48px, jarak 8px; ronde lebih banyak turun ke baris berikutnya (tanpa scroll horizontal).
+- **Tanda pada tombol** (tidak bergantung warna saja):
+  - ronde selesai → ikon ✓ di samping angka;
+  - ronde berjalan → bingkai tebal; **titik hijau-bola** di pojok bila masih ada match yang belum punya skor final (_Not started_ atau _Live_); **ikon jam** bila semua sudah diskor tetapi ada yang _Awaiting approval_;
+  - ronde belum mulai → bingkai putus-putus, teks redup;
+  - ronde yang ada match pemain terpilih → angka bergaris bawah (bukan di admin);
+  - tombol terpilih → latar primary.
+- Keterangan tanda tampil di bawah deretan tombol.
+- **Pilihan awal** = ronde yang sedang berjalan (bila tidak ada: ronde pertama yang belum mulai, lalu ronde terakhir). Selama pengguna belum memilih sendiri, pilihan ikut berpindah saat ronde berikutnya dimulai.
+- Tombol memakai `aria-pressed` dan `aria-label` lengkap, mis. "Round 4, now, needs a score, you play".
+- Di dalam ronde: match **Final** tampil sebagai **baris ringkas** satu baris (Ct N · tim A · skor · tim B, pemenang tebal), tetap bisa di-tap ke detail match. Match yang belum Final tetap kartu besar. Admin tetap memakai baris dengan tombol **Score**; semua tampilan menyebut pemain yang duduk (_Sitting out_).
 
 ## 6. Kondisi jaringan
 

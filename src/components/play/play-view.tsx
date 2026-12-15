@@ -3,26 +3,25 @@
 import { useRouter } from "next/navigation";
 import { apiRequest } from "@/lib/api-client";
 import type { TournamentBoard } from "@/server/tournaments/board";
-import { MatchCard } from "./match-card";
+import { RoundBrowser } from "@/components/rounds/round-browser";
+import { roundPanelsOf } from "@/components/rounds/round-panel";
+import { isInMatch, MatchCard } from "./match-card";
 
 interface PlayViewProps {
   board: TournamentBoard;
   meId: string;
 }
 
-/** Match list for one player: their next match pinned on top, then rounds in play order. */
+/** Match list for one player: their next match pinned on top, then the round buttons. */
 export function PlayView({ board, meId }: PlayViewProps) {
   const router = useRouter();
   const { slug } = board.tournament;
   const names = new Map(board.players.map((p) => [p.id, p.name]));
 
-  const open = board.rounds.filter((r) => r.status !== "completed");
-  const done = board.rounds.filter((r) => r.status === "completed").reverse();
-  const myNext = open
+  const myNext = board.rounds
+    .filter((r) => r.status !== "completed")
     .flatMap((r) => r.matches.map((m) => ({ round: r.number, match: m })))
-    .find(
-      ({ match }) => match.status !== "approved" && [...match.teamA, ...match.teamB].includes(meId),
-    );
+    .find(({ match }) => match.status !== "approved" && isInMatch(match, meId));
 
   async function forgetMe() {
     await apiRequest(`/api/t/${slug}/identity`, { method: "DELETE" });
@@ -51,38 +50,7 @@ export function PlayView({ board, meId }: PlayViewProps) {
         </section>
       )}
 
-      {open.map((round) => (
-        <section key={round.id} className="flex flex-col gap-2">
-          <h2 className="font-bold">
-            Round {round.number}
-            {round.leg === 2 && <span className="text-muted"> · second leg</span>}
-          </h2>
-          {round.matches.map((match) => (
-            <MatchCard key={match.id} slug={slug} match={match} names={names} meId={meId} />
-          ))}
-          {round.byes.length > 0 && (
-            <p className="text-muted text-sm">
-              Sitting out: {round.byes.map((id) => names.get(id)).join(", ")}
-            </p>
-          )}
-        </section>
-      ))}
-
-      {done.length > 0 && (
-        <details className="border-border bg-surface rounded-xl border p-4">
-          <summary className="min-h-8 font-bold">Finished rounds ({done.length})</summary>
-          <div className="mt-3 flex flex-col gap-4">
-            {done.map((round) => (
-              <section key={round.id} className="flex flex-col gap-2">
-                <h3 className="font-semibold">Round {round.number}</h3>
-                {round.matches.map((match) => (
-                  <MatchCard key={match.id} slug={slug} match={match} names={names} meId={meId} />
-                ))}
-              </section>
-            ))}
-          </div>
-        </details>
-      )}
+      <RoundBrowser rounds={board.rounds} meId={meId} panels={roundPanelsOf(board, meId)} />
     </div>
   );
 }
