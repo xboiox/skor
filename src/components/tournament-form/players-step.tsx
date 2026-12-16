@@ -5,13 +5,30 @@ import { minAmericanoRounds, roundCapacity } from "@/domain/scheduling";
 import { FieldError } from "@/components/ui/field-error";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { INPUT_CLASS } from "@/components/ui/styles";
+import { GenderLegend, GenderPicker } from "@/components/ui/gender";
 import { MIN_PLAYERS } from "@/lib/validation/tournament";
-import { addPlayers, removePlayer, type FormState } from "./form-state";
+import {
+  addPlayers,
+  genderOf,
+  genderSummary,
+  removePlayer,
+  setGender,
+  type FormState,
+} from "./form-state";
 
 interface PlayersStepProps {
   state: FormState;
   error?: string;
-  onChange: (players: string[]) => void;
+  onChange: (patch: Partial<Pick<FormState, "players" | "genders">>) => void;
+}
+
+function genderLine(state: FormState): string {
+  const { men, women, notSet } = genderSummary(state.players, state.genders);
+  const parts = [
+    `${men} ${men === 1 ? "man" : "men"}`,
+    `${women} ${women === 1 ? "woman" : "women"}`,
+  ];
+  return [...parts, ...(notSet > 0 ? [`${notSet} not set`] : [])].join(" · ");
 }
 
 function capacityHint(state: FormState): string | null {
@@ -32,7 +49,7 @@ export function PlayersStep({ state, error, onChange }: PlayersStepProps) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const { players, skipped } = addPlayers(state.players, draft);
-    onChange(players);
+    onChange({ players });
     setNotice(skipped.length > 0 ? `Already added: ${skipped.join(", ")}` : null);
     setDraft("");
     setIsPasting(false);
@@ -99,6 +116,7 @@ export function PlayersStep({ state, error, onChange }: PlayersStepProps) {
           Players <span className="tabular text-muted">({state.players.length})</span>
         </h2>
       </div>
+      {state.players.length > 0 && <p className="text-muted -mt-3 text-sm">{genderLine(state)}</p>}
       {hint && <p className="bg-surface text-muted rounded-xl px-4 py-3 text-sm">{hint}</p>}
       <FieldError message={error} />
 
@@ -109,11 +127,17 @@ export function PlayersStep({ state, error, onChange }: PlayersStepProps) {
             className="border-border bg-surface flex min-h-12 items-center gap-3 rounded-xl border pl-4"
           >
             <span className="tabular text-muted w-6">{index + 1}</span>
-            <span className="flex-1 font-semibold">{name}</span>
+            <span className="min-w-0 flex-1 truncate font-semibold">{name}</span>
+            <GenderPicker
+              name={name}
+              isCompact
+              value={genderOf(state.genders, name)}
+              onChange={(gender) => onChange({ genders: setGender(state.genders, name, gender) })}
+            />
             <button
               type="button"
               aria-label={`Remove ${name}`}
-              onClick={() => onChange(removePlayer(state.players, index))}
+              onClick={() => onChange({ players: removePlayer(state.players, index) })}
               className="text-muted flex size-12 items-center justify-center text-2xl"
             >
               ×
@@ -121,6 +145,7 @@ export function PlayersStep({ state, error, onChange }: PlayersStepProps) {
           </li>
         ))}
       </ol>
+      {state.players.length > 0 && <GenderLegend note="Optional · tap again to clear" />}
     </div>
   );
 }

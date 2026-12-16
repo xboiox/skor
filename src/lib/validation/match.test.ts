@@ -20,6 +20,20 @@ describe("rosterChangeSchema", () => {
     );
   });
 
+  it("takes an optional gender when adding a player", () => {
+    expect(rosterChangeSchema.parse({ action: "add", name: "Late", gender: "w" })).toEqual({
+      action: "add",
+      name: "Late",
+      gender: "w",
+    });
+    expect(rosterChangeSchema.parse({ action: "add", name: "Late", gender: null })).toMatchObject({
+      gender: null,
+    });
+    expect(rosterChangeSchema.safeParse({ action: "add", name: "Late", gender: "x" }).success).toBe(
+      false,
+    );
+  });
+
   it("rejects unknown actions, a bad plan hash and an out-of-range seed", () => {
     expect(rosterChangeSchema.safeParse({ action: "rename" }).success).toBe(false);
     expect(rosterChangeSchema.safeParse({ action: "shuffle", planHash: "xyz" }).success).toBe(

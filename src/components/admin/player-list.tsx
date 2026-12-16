@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GenderMark } from "@/components/ui/gender";
 import type { TournamentBoard } from "@/server/tournaments/board";
 import { playerTag } from "./edit-players";
 
@@ -12,6 +13,8 @@ interface PlayerListProps {
 /** Edit players: active players open their page; the rest (left, one-round subs) are shown only. */
 export function PlayerList({ slug, players, round }: PlayerListProps) {
   const query = round === null ? "" : `?round=${round}`;
+  // Without any gender set, no empty crown slot pushes the names right.
+  const hasGenders = players.some((p) => p.gender);
   return (
     <ul className="border-border bg-surface divide-border flex flex-col divide-y overflow-hidden rounded-xl border">
       {players.map((player) => {
@@ -20,6 +23,7 @@ export function PlayerList({ slug, players, round }: PlayerListProps) {
           <li key={player.id}>
             {player.status !== "active" ? (
               <div className="text-muted flex min-h-13 items-center gap-2.5 px-4 text-lg font-medium opacity-75">
+                {hasGenders && <GenderMark gender={player.gender} className="size-5" />}
                 <span className={`flex-1 ${tag === "Left" ? "line-through" : ""}`}>
                   {player.name}
                 </span>
@@ -30,6 +34,7 @@ export function PlayerList({ slug, players, round }: PlayerListProps) {
                 href={`/t/${slug}/admin/players/${player.id}${query}`}
                 className="flex min-h-13 items-center gap-2.5 px-4 text-lg font-semibold"
               >
+                {hasGenders && <GenderMark gender={player.gender} className="size-5" />}
                 <span className="flex-1">{player.name}</span>
                 {tag && <Tag label={tag} />}
                 <svg viewBox="0 0 16 16" aria-hidden="true" className="text-muted size-4 shrink-0">

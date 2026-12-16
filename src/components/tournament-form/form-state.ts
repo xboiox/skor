@@ -2,6 +2,7 @@ import {
   createTournamentSchema,
   parsePlayerList,
   type CreateTournamentInput,
+  type Gender,
   type ScoringInput,
 } from "@/lib/validation/tournament";
 
@@ -16,6 +17,8 @@ export type FormState = {
   readonly tennisGames: number;
   readonly deuce: "golden_point" | "advantage";
   readonly players: readonly string[];
+  /** Gender by lower-case name; a missing name = not set. */
+  readonly genders: Readonly<Record<string, Gender>>;
 };
 
 export type ScoringFormState = Pick<
@@ -51,6 +54,7 @@ export function initialFormState(today: string): FormState {
     tennisGames: 6,
     deuce: "golden_point",
     players: [],
+    genders: {},
   };
 }
 
@@ -61,7 +65,7 @@ export function toCreateInput(state: FormState): CreateTournamentInput {
     matchType: state.matchType,
     courts: state.courts,
     scoring: toScoringInput(state),
-    players: [...state.players],
+    players: state.players.map((name) => ({ name, gender: genderOf(state.genders, name) })),
   };
 }
 
@@ -93,4 +97,34 @@ export function addPlayers(
 
 export function removePlayer(players: readonly string[], index: number): string[] {
   return players.filter((_, i) => i !== index);
+}
+
+export function genderOf(genders: FormState["genders"], name: string): Gender | null {
+  return genders[name.toLowerCase()] ?? null;
+}
+
+/** Sets or (with null) clears a player's gender. */
+export function setGender(
+  genders: FormState["genders"],
+  name: string,
+  gender: Gender | null,
+): FormState["genders"] {
+  const key = name.toLowerCase();
+  const rest = Object.fromEntries(Object.entries(genders).filter(([k]) => k !== key));
+  return gender ? { ...rest, [key]: gender } : rest;
+}
+
+export type GenderCounts = {
+  readonly men: number;
+  readonly women: number;
+  readonly notSet: number;
+};
+
+export function genderSummary(
+  players: readonly string[],
+  genders: FormState["genders"],
+): GenderCounts {
+  const of = players.map((name) => genderOf(genders, name));
+  const count = (value: Gender | null) => of.filter((g) => g === value).length;
+  return { men: count("m"), women: count("w"), notSet: count(null) };
 }

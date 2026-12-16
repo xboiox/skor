@@ -1,10 +1,9 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { AppError } from "@/lib/api-response";
-import type { CreateTournamentInput } from "@/lib/validation/tournament";
 import { verifyAccessToken } from "@/server/access/access-repository";
 import { matches, roundByes, rounds, tournaments, users } from "@/server/db/schema";
-import { createTournament } from "@/server/tournaments/create";
+import { createTournament, type CreateTournamentData } from "@/server/tournaments/create";
 import { addPlayer, removePlayer } from "@/server/tournaments/players";
 import { listOwnedTournaments, getTournamentOverview } from "@/server/tournaments/queries";
 import { startTournament } from "@/server/tournaments/start";
@@ -17,7 +16,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const names = (n: number) => Array.from({ length: n }, (_, i) => `Player ${i + 1}`);
 
-function input(overrides: Partial<CreateTournamentInput> = {}): CreateTournamentInput {
+function input(overrides: Partial<CreateTournamentData> = {}): CreateTournamentData {
   return {
     name: "Friday Americano",
     date: "2026-10-03",

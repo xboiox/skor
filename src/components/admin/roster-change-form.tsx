@@ -3,8 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FieldError } from "@/components/ui/field-error";
+import { GenderPicker } from "@/components/ui/gender";
 import { INPUT_CLASS } from "@/components/ui/styles";
 import { useHydrated } from "@/hooks/use-hydrated";
+import type { Gender } from "@/lib/validation/tournament";
 import type { TournamentBoard } from "@/server/tournaments/board";
 import type { SchedulePreview } from "@/server/tournaments/schedule-plan";
 import { ChangeFooter } from "./change-footer";
@@ -28,8 +30,10 @@ export function RosterChangeForm({ board, action, doneHref }: RosterChangeFormPr
   const { id, slug, matchType } = board.tournament;
   const change = useScheduleChange<RosterResult>(`/api/tournaments/${id}/roster`);
   const [name, setName] = useState("");
+  // Info only: changing it keeps the preview, since the schedule does not depend on it.
+  const [gender, setGender] = useState<Gender | null>(null);
 
-  const body = action === "add" ? { action, name } : { action };
+  const body = action === "add" ? { action, name, gender } : { action };
   const canPreview = action === "shuffle" || name.trim() !== "";
 
   async function confirm() {
@@ -60,6 +64,19 @@ export function RosterChangeForm({ board, action, doneHref }: RosterChangeFormPr
             others is expected.
           </span>
         </label>
+      )}
+
+      {action === "add" && (
+        <div className="flex flex-col gap-1.5">
+          <span className="font-semibold">
+            Gender <span className="text-muted font-normal">(optional)</span>
+          </span>
+          <GenderPicker
+            name={name.trim() || "the new player"}
+            value={gender}
+            onChange={setGender}
+          />
+        </div>
       )}
 
       {action === "shuffle" && (

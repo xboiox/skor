@@ -171,6 +171,16 @@
 - [x] Manage jadi grid 2×2
 - [x] Test unit + E2E (`roster.spec.ts`, `scoring.spec.ts`)
 
+## Iterasi: gender pemain (mahkota king / queen)
+
+- [x] Dokumen: PRD 4.2/4.16 + A18, SYSTEM_DESIGN 1.1, UI_GUIDELINES 5.4/5.5/5.10, TECH_DOC
+- [x] DB: kolom `players.gender` (enum `m | w`, null) — migrasi 0006
+- [x] API: `gender` opsional di create (`players: { name, gender }[]`) dan Add player; `PATCH /players/:playerId`; validasi Zod
+- [x] Create → Players: tombol mahkota per baris + ringkasan + keterangan ikon; draft `sessionStorage` lama (daftar nama) tetap terbaca
+- [x] Edit players: mahkota di kiri nama, kartu Gender (langsung simpan), Man / Woman di + Add player
+- [x] Leaderboard: mahkota di kiri nama + keterangan
+- [x] Test unit, integration, E2E (`gender.spec.ts`)
+
 ## Backlog (setelah MVP)
 
 - [ ] Team Americano, Team Mexicano, Mix Americano

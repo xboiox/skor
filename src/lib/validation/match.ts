@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { settingsSchema } from "./tournament";
+import { genderSchema, settingsSchema } from "./tournament";
 
 const version = z.number().int().min(0);
 const score = z.number().int().min(0).max(999);
@@ -41,12 +41,15 @@ export const substitutionSchema = planOptionsSchema.extend({
   ]),
 });
 
+/** Edit players: change a player's gender (info only). */
+export const playerGenderSchema = z.object({ gender: genderSchema });
+
 export const identitySchema = z.object({ playerId: z.uuid() });
 
 export const rosterChangeSchema = z.intersection(
   planOptionsSchema,
   z.discriminatedUnion("action", [
-    z.object({ action: z.literal("add"), name: z.string() }),
+    z.object({ action: z.literal("add"), name: z.string(), gender: genderSchema.optional() }),
     z.object({ action: z.literal("remove"), playerId: z.uuid() }),
     z.object({ action: z.literal("shuffle") }),
   ]),

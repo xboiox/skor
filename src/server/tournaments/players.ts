@@ -1,9 +1,9 @@
 import { and, count, eq, max, sql } from "drizzle-orm";
 import { AppError } from "@/lib/api-response";
 import { notifyTournament } from "@/server/realtime/notify";
-import { MAX_PLAYERS, playerNameSchema } from "@/lib/validation/tournament";
+import { MAX_PLAYERS, playerNameSchema, type Gender } from "@/lib/validation/tournament";
 import type { Database, Executor } from "@/server/db/client";
-import { players } from "@/server/db/schema";
+import { players, tournaments } from "@/server/db/schema";
 import { lockDraftTournament } from "./draft";
 
 const ROSTER_LOCKED = "Players can only be changed before the tournament starts.";
@@ -88,6 +88,34 @@ export async function removePlayer(
       .where(and(eq(players.id, playerId), eq(players.tournamentId, tournamentId)))
       .returning({ id: players.id });
     if (removed.length === 0) throw new AppError("NOT_FOUND", "Player not found.");
+    await notifyTournament(tx, { tournamentId, type: "tournament.updated" });
+  });
+}
+
+/** Sets or clears a player's gender. Info only: the schedule is untouched. Not after the end. */
+export async function setPlayerGender(
+  db: Database,
+  tournamentId: string,
+  playerId: string,
+  gender: Gender | null,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [tournament] = await tx
+      .select({ status: tournaments.status })
+      .from(tournaments)
+      .where(eq(tournaments.id, tournamentId))
+      .limit(1);
+    if (!tournament) throw new AppError("NOT_FOUND", "Tournament not found.");
+    if (tournament.status === "finished") {
+      throw new AppError("INVALID_STATE", "This tournament has ended.");
+    }
+
+    const [updated] = await tx
+      .update(players)
+      .set({ gender })
+      .where(and(eq(players.id, playerId), eq(players.tournamentId, tournamentId)))
+      .returning({ id: players.id });
+    if (!updated) throw new AppError("NOT_FOUND", "Player not found.");
     await notifyTournament(tx, { tournamentId, type: "tournament.updated" });
   });
 }

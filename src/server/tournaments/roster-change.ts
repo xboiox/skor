@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { MIN_PLAYERS } from "@/domain/scheduling";
 import { AppError } from "@/lib/api-response";
-import { MAX_PLAYERS } from "@/lib/validation/tournament";
+import { MAX_PLAYERS, type Gender } from "@/lib/validation/tournament";
 import type { Database, Transaction } from "@/server/db/client";
 import { players } from "@/server/db/schema";
 import { notifyTournament } from "@/server/realtime/notify";
@@ -26,7 +26,7 @@ import {
 } from "./schedule-plan";
 
 export type RosterChange =
-  | { readonly action: "add"; readonly name: string }
+  | { readonly action: "add"; readonly name: string; readonly gender?: Gender | null }
   | { readonly action: "remove"; readonly playerId: string }
   | { readonly action: "shuffle" };
 
@@ -101,7 +101,8 @@ async function applyChange(
   change: RosterChange,
   fromRound: number,
 ): Promise<void> {
-  if (change.action === "add") await addLatePlayer(tx, state, change.name, fromRound);
+  if (change.action === "add")
+    await addLatePlayer(tx, state, change.name, change.gender ?? null, fromRound);
   if (change.action === "remove") await removePlayer(tx, state, change.playerId, fromRound);
 }
 
@@ -109,6 +110,7 @@ async function addLatePlayer(
   tx: Transaction,
   state: ScheduleState,
   rawName: string,
+  gender: Gender | null,
   fromRound: number,
 ): Promise<void> {
   const name = parsePlayerName(rawName);
@@ -123,6 +125,7 @@ async function addLatePlayer(
     position: await nextPosition(tx, tournamentId),
     joinedRound: fromRound,
     joinedAs: "late",
+    gender,
   });
 }
 

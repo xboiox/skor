@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   addPlayers,
+  genderSummary,
+  genderOf,
   initialFormState,
   removePlayer,
   stepErrors,
   toCreateInput,
+  setGender,
   type FormState,
 } from "./form-state";
 
@@ -92,5 +95,51 @@ describe("player list helpers", () => {
     const list = Object.freeze(["A", "B", "C"]);
     expect(removePlayer(list, 1)).toEqual(["A", "C"]);
     expect(list).toEqual(["A", "B", "C"]);
+  });
+});
+
+describe("player gender helpers", () => {
+  it("starts with no genders", () => {
+    expect(initialFormState("2026-10-03").genders).toEqual({});
+  });
+
+  it("sets a gender by name, ignoring case", () => {
+    const genders = setGender({}, "Andi", "m");
+    expect(genderOf(genders, "andi")).toBe("m");
+  });
+
+  it("switches to the other gender", () => {
+    const genders = setGender({ andi: "m" }, "Andi", "w");
+    expect(genderOf(genders, "Andi")).toBe("w");
+  });
+
+  it("clears with null, without mutating", () => {
+    const before = { andi: "m" } as const;
+    const after = setGender(before, "Andi", null);
+    expect(genderOf(after, "Andi")).toBeNull();
+    expect(before).toEqual({ andi: "m" });
+  });
+
+  it("sends each player's gender (null when not set)", () => {
+    const state: FormState = { ...filled, genders: { andi: "m", citra: "w" } };
+    expect(toCreateInput(state).players).toEqual([
+      { name: "Andi", gender: "m" },
+      { name: "Budi", gender: null },
+      { name: "Citra", gender: "w" },
+      { name: "Dewi", gender: null },
+    ]);
+  });
+
+  it("ignores genders of removed players", () => {
+    const state: FormState = { ...filled, genders: { zed: "m" } };
+    expect(toCreateInput(state).players.every((p) => p.gender === null)).toBe(true);
+  });
+
+  it("summarises men, women and not set", () => {
+    expect(genderSummary(["A", "B", "C", "D"], { a: "m", b: "m", c: "w" })).toEqual({
+      men: 2,
+      women: 1,
+      notSet: 1,
+    });
   });
 });

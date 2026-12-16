@@ -21,6 +21,27 @@ describe("draft storage", () => {
     expect(loadDraft(storage)).toEqual({ state: filled, step: 3 });
   });
 
+  it("keeps player genders", () => {
+    const storage = memoryStorage();
+    const withGenders = { ...filled, genders: { andi: "m", budi: "w" } as const };
+    saveDraft(storage, withGenders, 2);
+    expect(loadDraft(storage)?.state.genders).toEqual({ andi: "m", budi: "w" });
+  });
+
+  it("reads an older draft saved before genders existed", () => {
+    const storage = memoryStorage();
+    const older = Object.fromEntries(Object.entries(filled).filter(([k]) => k !== "genders"));
+    storage.setItem("skor:create-draft", JSON.stringify({ state: older, step: 2 }));
+    expect(loadDraft(storage)).toEqual({ state: filled, step: 2 });
+  });
+
+  it("drops an unknown gender value instead of trusting it", () => {
+    const storage = memoryStorage();
+    const tampered = { ...filled, genders: { andi: "x" } };
+    storage.setItem("skor:create-draft", JSON.stringify({ state: tampered, step: 2 }));
+    expect(loadDraft(storage)).toBeNull();
+  });
+
   it("returns null when nothing is saved", () => {
     expect(loadDraft(memoryStorage())).toBeNull();
   });

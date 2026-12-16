@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createTournamentSchema, parsePlayerList, playerNameSchema } from "./tournament";
+import {
+  createTournamentSchema,
+  genderSchema,
+  parsePlayerList,
+  playerNameSchema,
+} from "./tournament";
 
 const VALID = {
   name: "  Friday Americano  ",
@@ -75,6 +80,49 @@ describe("createTournamentSchema", () => {
   it("rejects more than 100 players", () => {
     const many = Array.from({ length: 101 }, (_, i) => `Player ${i}`);
     expect(issues({ ...VALID, players: many })).toEqual(["players"]);
+  });
+});
+
+describe("createTournamentSchema players with gender", () => {
+  it("turns plain names into players without a gender", () => {
+    const result = createTournamentSchema.parse(VALID);
+    expect(result.players[0]).toEqual({ name: "Andi", gender: null });
+  });
+
+  it("keeps a gender given with the name", () => {
+    const players = [
+      { name: " Andi ", gender: "m" },
+      { name: "Budi", gender: null },
+      { name: "Citra", gender: "w" },
+      { name: "Dewi" },
+    ];
+    const result = createTournamentSchema.parse({ ...VALID, players });
+    expect(result.players).toEqual([
+      { name: "Andi", gender: "m" },
+      { name: "Budi", gender: null },
+      { name: "Citra", gender: "w" },
+      { name: "Dewi", gender: null },
+    ]);
+  });
+
+  it("rejects an unknown gender", () => {
+    const players = ["Andi", "Budi", "Citra", { name: "Dewi", gender: "x" }];
+    expect(issues({ ...VALID, players })).not.toEqual([]);
+  });
+
+  it("still rejects duplicate names given as objects", () => {
+    const players = ["Andi", "Budi", "Citra", { name: "andi", gender: "m" }];
+    expect(issues({ ...VALID, players })).toEqual(["players"]);
+  });
+});
+
+describe("genderSchema", () => {
+  it.each(["m", "w", null])("accepts %s", (value) => {
+    expect(genderSchema.safeParse(value).success).toBe(true);
+  });
+
+  it.each(["M", "x", ""])("rejects %s", (value) => {
+    expect(genderSchema.safeParse(value).success).toBe(false);
   });
 });
 

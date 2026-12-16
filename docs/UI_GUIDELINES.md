@@ -130,6 +130,7 @@ Bottom sheet daftar nama (bukan `<select>` kecil): list besar + kolom pencarian 
 - Baris provisional: teks lebih pudar + ikon jam; legenda di bawah tabel.
 - Pemain terpilih ("You") di-highlight.
 - Label kecil di samping nama: **Sub** (pengganti), **Late** (ditambahkan setelah mulai), **Left** (sudah keluar; poin tetap dihitung).
+- Gender: mahkota kecil abu-abu (16 px) di **kiri** nama — **king** (runcing) = pria, **queen** (ujung bulat berbola) = wanita; bentuk berbeda, bukan hanya warna. Slot tetap kosong bila belum diisi agar nama sejajar; slot hanya ada bila setidaknya satu pemain punya gender. Screen reader: "man" / "woman". Di bawah tabel: keterangan "Man · Woman · Info only, not a rank" (mahkota bisa dikira tanda juara). Komponen: `src/components/ui/gender.tsx`.
 
 ### 5.5 Create tournament
 
@@ -137,6 +138,7 @@ Bottom sheet daftar nama (bukan `<select>` kecil): list besar + kolom pencarian 
 - Form **satu kolom**, dibagi langkah: `Details → Format & scoring → Players → Review`.
 - Pilihan (match type, scoring type, 16/21/24/32, 4/6) memakai **segmented button / chip besar**, bukan dropdown.
 - Input pemain: ketik nama + Enter → chip; tombol **Paste list** (satu nama per baris) untuk input cepat.
+- Tiap baris pemain: nomor, nama, dua tombol ikon mahkota (44×44, `aria-label` "Man" / "Woman", `aria-pressed`, grup berlabel "Gender for {nama}") lalu ×. Tap tombol yang aktif lagi = kosongkan. Ringkasan di bawah judul _Players_: "x men · y women · z not set" (bagian _not set_ hilang bila 0). Di bawah daftar: keterangan ikon + "Optional · tap again to clear".
 - Tombol **Next / Create** sticky di bawah; **Back** di sebelahnya mundur satu langkah, dan pada langkah 1 keluar dari form.
 - **Langkah ada di URL** (`?step=1…3`): tombol back/gesture bawaan HP mundur satu langkah, sama dengan tombol Back. _Next_ dinonaktifkan sampai URL berpindah (ketukan ganda tidak melompati/menggandakan langkah).
 - Form create **tidak** memakai ← Back di header (agar tidak ada dua tombol Back): Back di sebelah _Next_ sudah mundur per langkah, dan pada langkah 1 keluar dari form (ke halaman sebelumnya, atau dashboard/home).
@@ -254,6 +256,7 @@ Edit players                     Andi
 - Lalu **Preview change** → preview yang sama seperti sebelumnya (ringkasan satu kalimat, _Rounds left_, ronde berikutnya dengan nama yang terdampak di-highlight) → _Shuffle again_ / **Confirm** → kembali ke daftar pemain.
 - **Change player** di sebuah ronde membuka daftar pemain versi ronde itu: judul "Who can't play in round N?", hanya pemain yang bermain di ronde itu, tanpa _Add player_; tap pemain langsung ke **Misses one round** dengan ronde N terpilih (`/admin/players?round=N`).
 - Tiap langkah punya URL sendiri, jadi tombol back HP mundur wajar. URL lama `/admin/replace`, `/admin/add`, `/admin/remove` di-_redirect_ ke URL baru (query `round` ikut).
+- **Gender** (A18): di daftar, mahkota abu-abu di kiri nama (slot kosong bila belum diisi); petunjuk "Tap a player to change their games or set their gender." Di halaman pemain, mahkota di kiri judul dan kartu **Gender** paling atas: dua tombol ikon + **Man** / **Woman**, status **Saved** (`role="status"`) setelah tersimpan, teks "Saves straight away. Tap again to clear. Doesn't change the schedule." Di **+ Add player**: "Gender (optional)" Man / Woman di bawah nama, ikut terkirim saat Confirm.
 - Tidak ada _Rename_ di versi ini.
 
 ## 6. Kondisi jaringan

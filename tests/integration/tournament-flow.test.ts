@@ -1,7 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { AppError } from "@/lib/api-response";
-import type { CreateTournamentInput } from "@/lib/validation/tournament";
 import {
   matches,
   players,
@@ -12,7 +11,7 @@ import {
 } from "@/server/db/schema";
 import { editMatchScore } from "@/server/matches/host-actions";
 import type { Actor } from "@/server/matches/score-actions";
-import { createTournament } from "@/server/tournaments/create";
+import { createTournament, type CreateTournamentData } from "@/server/tournaments/create";
 import { endTournament, nextMexicanoRound, repeatAmericano } from "@/server/tournaments/flow";
 import { startTournament } from "@/server/tournaments/start";
 import { connectTestDb, truncateAll } from "./test-db";
@@ -21,7 +20,7 @@ const { sql, db } = connectTestDb();
 const HOST: Actor = { role: "host", userId: null, coHostPlayerId: null };
 const names = (n: number) => Array.from({ length: n }, (_, i) => `P${i + 1}`);
 
-async function started(overrides: Partial<CreateTournamentInput>) {
+async function started(overrides: Partial<CreateTournamentData>) {
   const { tournament } = await createTournament(
     db,
     {

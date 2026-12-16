@@ -27,7 +27,7 @@ export default async function EditPlayersPage({
     >
       <p className="text-muted -mt-4">
         {round === null
-          ? "Tap a player to change their games."
+          ? "Tap a player to change their games or set their gender."
           : `Only players on a court in round ${round}.`}
       </p>
       {round === null && (

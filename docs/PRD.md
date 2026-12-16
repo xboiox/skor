@@ -49,6 +49,7 @@ Referensi produk: aplikasi sejenis seperti Padel Up.
 | X (games)           | Tombol cepat **4** dan **6**, plus kolom isi bebas **1–12**        |
 | Deuce rule (tennis) | **Golden point** atau **Advantage** (berlaku saat skor game 40-40) |
 | Players             | Nama individu, minimal 4, unik dalam satu turnamen                 |
+| Gender (per pemain) | Opsional: pria / wanita / kosong (lihat 4.16)                      |
 
 ### 4.3 Aturan skor
 
@@ -216,6 +217,17 @@ Admin punya bagian **Share** dengan tiga kotak: **Public**, **Player**, **Admin*
 - Skor yang diisi co-host diperlakukan sama seperti skor host — termasuk untuk match-nya sendiri (bisa langsung di-approve / di-_Score_).
 - Melepas centang langsung mencabut hak co-host; ia tetap pemain biasa. Co-host yang keluar (_Left_) otomatis kehilangan hak co-host.
 
+### 4.16 Gender pemain
+
+Setiap pemain punya nilai gender **opsional**: pria (`m`), wanita (`w`), atau kosong (_not set_). Di layar ditampilkan sebagai **ikon mahkota**: **king** (mahkota runcing) = pria, **queen** (mahkota dengan bola di ujung) = wanita.
+
+- **Create → Players**: tombol mahkota **king** dan **queen** selalu tampil di setiap baris nama. Tap untuk memilih, tap lagi untuk mengosongkan. Di atas daftar ada ringkasan, mis. "6 men · 3 women · 1 not set", dan di bawahnya keterangan arti ikon. Tidak wajib diisi; _Next_ tidak terhalang.
+- **Add player** (setelah mulai): pilihan **Man** / **Woman** (ikon + kata) opsional di bawah nama.
+- **Edit players → tap pemain**: bagian **Gender** (Man / Woman) di atas "What happens to …?". Perubahan **langsung tersimpan** (tanpa preview / Confirm) karena tidak mengubah jadwal; tap lagi untuk mengosongkan.
+- **Leaderboard** dan daftar **Edit players**: mahkota kecil abu-abu di **kiri** nama (kolom tetap, kosong bila belum diisi, sehingga nama tetap sejajar). Kolom ini hanya muncul bila ada pemain yang gendernya diisi. Leaderboard memberi keterangan "Man · Woman · Info only, not a rank" agar mahkota tidak dikira tanda juara.
+- Gender **hanya informasi**: tidak memengaruhi pasangan, bye, peringkat, maupun poin. Disiapkan untuk format _Mix Americano_ di masa depan (A18).
+- Gender ikut tampil di halaman publik (siapa pun yang memegang public link bisa melihatnya) — keputusan sadar, karena dipakai saat membaca leaderboard.
+
 ## 5. Di luar scope MVP (iterasi berikutnya)
 
 - Team Americano, Team Mexicano, Mix Americano, round robin + knockout
@@ -234,22 +246,23 @@ Admin punya bagian **Share** dengan tiga kotak: **Public**, **Player**, **Admin*
 
 ## 7. Keputusan
 
-| #   | Keputusan                                                                                                            |
-| --- | -------------------------------------------------------------------------------------------------------------------- |
-| A1  | ✅ Nilai X tennis scoring: tombol cepat 4 dan 6 + input bebas 1–12                                                   |
-| A2  | ✅ Leaderboard berbasis Points won / Points lost / Diff — tidak ada W/D/L (lihat 4.7)                                |
-| A3  | ✅ Docker Compose untuk **development lokal** dulu; konfigurasi production menyusul                                  |
-| A4  | ❎ Dihapus — set difference tidak dipakai (digantikan sistem 4.7)                                                    |
-| A5  | ✅ Mexicano ronde 1 memakai urutan acak; bye diprioritaskan ke pemain dengan bye paling sedikit                      |
-| A6  | ✅ Match otomatis berstatus _Submitted_ saat kondisi selesai tercapai (live mode)                                    |
-| A7  | ✅ Jika jumlah match antar pemain tidak sama, kriteria 1 leaderboard = **Avg points won per match**                  |
-| A8  | ✅ Temporary: pengganti = new player atau bye player. Permanent: new player saja                                     |
-| A9  | ✅ Bye adil = pemain yang paling jarang duduk **sejak ia hadir** main lebih dulu (Americano & Mexicano)              |
-| A10 | ✅ Replace: jumlah ronde tetap. Add/Remove: jumlah ronde menyesuaikan                                                |
-| A11 | ✅ Perubahan jadwal Americano lewat preview + _Shuffle again_ + _Confirm_; shuffle juga tersedia kapan saja          |
-| A12 | ✅ Tombol skor host di Admin berlabel **Score**; pemain yang keluar berlabel **Left**                                |
-| A13 | ✅ Repeat (dan Start round N untuk Mexicano) ada di bawah ronde terakhir; Repeat muncul setelah semua ronde approved |
-| A14 | ✅ Edit tournament: nama, tanggal, format skor (jenis sama), lapangan; jenis turnamen tidak bisa diubah              |
-| A15 | ✅ Link admin disimpan terenkripsi + tombol _Reset link_                                                             |
-| A16 | ✅ Co-host = pemain dengan link admin pribadi; hak sama dengan host kecuali _Reset link_; skornya final seperti host |
-| A17 | ✅ Replace / Add / Remove jadi satu menu **Edit players**, mulai dari daftar pemain; tanpa Rename / Rejoin dulu      |
+| #   | Keputusan                                                                                                                            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| A1  | ✅ Nilai X tennis scoring: tombol cepat 4 dan 6 + input bebas 1–12                                                                   |
+| A2  | ✅ Leaderboard berbasis Points won / Points lost / Diff — tidak ada W/D/L (lihat 4.7)                                                |
+| A3  | ✅ Docker Compose untuk **development lokal** dulu; konfigurasi production menyusul                                                  |
+| A4  | ❎ Dihapus — set difference tidak dipakai (digantikan sistem 4.7)                                                                    |
+| A5  | ✅ Mexicano ronde 1 memakai urutan acak; bye diprioritaskan ke pemain dengan bye paling sedikit                                      |
+| A6  | ✅ Match otomatis berstatus _Submitted_ saat kondisi selesai tercapai (live mode)                                                    |
+| A7  | ✅ Jika jumlah match antar pemain tidak sama, kriteria 1 leaderboard = **Avg points won per match**                                  |
+| A8  | ✅ Temporary: pengganti = new player atau bye player. Permanent: new player saja                                                     |
+| A9  | ✅ Bye adil = pemain yang paling jarang duduk **sejak ia hadir** main lebih dulu (Americano & Mexicano)                              |
+| A10 | ✅ Replace: jumlah ronde tetap. Add/Remove: jumlah ronde menyesuaikan                                                                |
+| A11 | ✅ Perubahan jadwal Americano lewat preview + _Shuffle again_ + _Confirm_; shuffle juga tersedia kapan saja                          |
+| A12 | ✅ Tombol skor host di Admin berlabel **Score**; pemain yang keluar berlabel **Left**                                                |
+| A13 | ✅ Repeat (dan Start round N untuk Mexicano) ada di bawah ronde terakhir; Repeat muncul setelah semua ronde approved                 |
+| A14 | ✅ Edit tournament: nama, tanggal, format skor (jenis sama), lapangan; jenis turnamen tidak bisa diubah                              |
+| A15 | ✅ Link admin disimpan terenkripsi + tombol _Reset link_                                                                             |
+| A16 | ✅ Co-host = pemain dengan link admin pribadi; hak sama dengan host kecuali _Reset link_; skornya final seperti host                 |
+| A17 | ✅ Replace / Add / Remove jadi satu menu **Edit players**, mulai dari daftar pemain; tanpa Rename / Rejoin dulu                      |
+| A18 | ✅ Gender pemain opsional (ikon mahkota king / queen), bisa diubah kapan saja, tampil di leaderboard publik; tidak dipakai algoritma |

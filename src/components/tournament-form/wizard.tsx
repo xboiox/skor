@@ -116,13 +116,7 @@ export function CreateTournamentWizard({ today, isSignedIn }: WizardProps) {
 
           {step === 0 && <DetailsFields state={state} errors={errors} onChange={update} />}
           {step === 1 && <FormatStep state={state} errors={errors} onChange={update} />}
-          {step === 2 && (
-            <PlayersStep
-              state={state}
-              error={errors.players}
-              onChange={(players) => update({ players })}
-            />
-          )}
+          {step === 2 && <PlayersStep state={state} error={errors.players} onChange={update} />}
           {step === LAST_STEP && (
             <ReviewStep state={state} errors={errors} isSignedIn={isSignedIn} />
           )}

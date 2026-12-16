@@ -76,6 +76,7 @@ Unik: `(tournament_id, role)` untuk baris tanpa `player_id` (satu link admin umu
 | joined_round         | int null                       | null = sejak awal; diisi untuk pengganti baru dan pemain _Add player_       |
 | joined_as            | enum `substitute \| late` null | null = sejak awal; `late` = ditambahkan lewat _Add player_ (label **Late**) |
 | withdrawn_from_round | int null                       | diisi saat permanent withdraw atau _Remove player_                          |
+| gender               | enum `m \| w` null             | opsional, hanya informasi (A18); tidak dibaca scheduling/leaderboard engine |
 
 **rounds**
 

@@ -39,6 +39,8 @@ export async function loadRunningBoard(slug: string): Promise<TournamentBoard> {
 interface AdminSubpageProps {
   slug: string;
   title: string;
+  /** Shown left of the title, e.g. the player's crown. */
+  titleIcon?: ReactNode;
   /** "Cancel" for forms; pages that change nothing say "Done". */
   backLabel?: string;
   /** Where Cancel / Done goes; the admin page unless the page sits deeper. */
@@ -50,6 +52,7 @@ interface AdminSubpageProps {
 export function AdminSubpage({
   slug,
   title,
+  titleIcon,
   backLabel = "Cancel",
   backHref,
   children,
@@ -67,7 +70,10 @@ export function AdminSubpage({
         }
       />
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 pt-6">
-        <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>
+        <h1 className="flex items-center gap-2 text-3xl font-extrabold tracking-tight">
+          {titleIcon}
+          {title}
+        </h1>
         {children}
       </main>
     </div>

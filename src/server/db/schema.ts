@@ -30,6 +30,8 @@ export const accessRole = pgEnum("access_role", ["admin", "player"]);
 export const playerStatus = pgEnum("player_status", ["active", "withdrawn"]);
 /** How a player joined after round 1: as a substitute, or added late. null = from the start. */
 export const playerJoinedAs = pgEnum("player_joined_as", ["substitute", "late"]);
+// Info only (shown as a crown); no algorithm reads it.
+export const playerGender = pgEnum("player_gender", ["m", "w"]);
 export const roundStatus = pgEnum("round_status", ["pending", "active", "completed"]);
 export const matchStatus = pgEnum("match_status", [
   "scheduled",
@@ -213,6 +215,7 @@ export const players = pgTable(
     joinedRound: integer(), // null = joined from the start
     joinedAs: playerJoinedAs(),
     withdrawnFromRound: integer(),
+    gender: playerGender(), // null = not set
     createdAt: createdAt(),
   },
   (t) => [

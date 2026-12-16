@@ -71,7 +71,13 @@ function Standings({
           per match.
         </p>
       )}
-      <LeaderboardTable rows={rows} usesAverage={usesAverage} histories={histories} meId={meId} />
+      <LeaderboardTable
+        rows={rows}
+        usesAverage={usesAverage}
+        histories={histories}
+        meId={meId}
+        genders={Object.fromEntries(board.players.map((p) => [p.id, p.gender]))}
+      />
       {hasProvisional && (
         <p className="text-muted text-sm">⏱ live = includes scores not yet approved by the host.</p>
       )}

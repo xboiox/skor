@@ -20,6 +20,18 @@ export const playerNameSchema = z
     z.string().min(1, "Enter a name").max(MAX_PLAYER_NAME_LENGTH, "Keep names under 50 characters"),
   );
 
+export const GENDERS = ["m", "w"] as const;
+export type Gender = (typeof GENDERS)[number];
+
+/** A player's gender: info only (shown as a crown). null = not set. */
+export const genderSchema = z.enum(GENDERS).nullable();
+
+/** A plain name (older clients) or `{ name, gender }`; both become `{ name, gender }`. */
+const playerEntrySchema = z.union([
+  playerNameSchema.transform((name) => ({ name, gender: null as Gender | null })),
+  z.object({ name: playerNameSchema, gender: genderSchema.default(null) }),
+]);
+
 function isValidIsoDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00Z`);
@@ -48,11 +60,11 @@ export const createTournamentSchema = z.object({
   courts: z.number().int().min(MIN_COURTS).max(MAX_COURTS),
   scoring: scoringSchema,
   players: z
-    .array(playerNameSchema)
+    .array(playerEntrySchema)
     .min(MIN_PLAYERS, `Add at least ${MIN_PLAYERS} players`)
     .max(MAX_PLAYERS, `At most ${MAX_PLAYERS} players`)
     .refine(
-      (names) => new Set(names.map((n) => n.toLowerCase())).size === names.length,
+      (players) => new Set(players.map((p) => p.name.toLowerCase())).size === players.length,
       "Each player name must be unique",
     ),
 });

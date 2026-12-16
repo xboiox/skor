@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { RALLY_POINT_OPTIONS } from "@/lib/validation/tournament";
+import { GENDERS, RALLY_POINT_OPTIONS } from "@/lib/validation/tournament";
 import { STEPS, type FormState } from "./form-state";
 
 const KEY = "skor:create-draft";
@@ -24,6 +24,8 @@ const draftSchema = z.object({
     tennisGames: z.number(),
     deuce: z.enum(["golden_point", "advantage"]),
     players: z.array(z.string().max(100)).max(200),
+    // Drafts saved before genders existed have none.
+    genders: z.record(z.string().max(100), z.enum(GENDERS)).default({}),
   }),
 });
 

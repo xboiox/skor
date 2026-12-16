@@ -117,7 +117,9 @@ test("the host replaces a player for one round with a new player", async ({ brow
   await expect(admin.getByRole("radio", { name: /Misses one round/ })).toBeChecked();
   await admin.getByLabel("New player's name").fill("Joko");
   await admin.getByRole("button", { name: "Preview change" }).click();
-  await expect(admin.getByRole("status")).toContainText("Joko will play round");
+  await expect(admin.getByRole("status").filter({ hasText: "will play round" })).toContainText(
+    "Joko will play round",
+  );
   await admin.getByRole("button", { name: "Confirm" }).click();
   await admin.waitForURL(/\/admin\/players$/);
   // A one-round substitute is listed as Sub but has nothing left to change.

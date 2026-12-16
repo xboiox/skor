@@ -1,18 +1,17 @@
 import { and, asc, eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { AppError } from "@/lib/api-response";
-import type { CreateTournamentInput } from "@/lib/validation/tournament";
 import { matches, rounds, scoreEvents, tournaments } from "@/server/db/schema";
 import { approveMatch, editMatchScore, rejectMatch } from "@/server/matches/host-actions";
 import { applyScoreAction, type Actor } from "@/server/matches/score-actions";
-import { createTournament } from "@/server/tournaments/create";
+import { createTournament, type CreateTournamentData } from "@/server/tournaments/create";
 import { startTournament } from "@/server/tournaments/start";
 import { connectTestDb, truncateAll } from "./test-db";
 
 const { sql, db } = connectTestDb();
 const HOST: Actor = { role: "host", userId: null, coHostPlayerId: null };
 
-function input(overrides: Partial<CreateTournamentInput> = {}): CreateTournamentInput {
+function input(overrides: Partial<CreateTournamentData> = {}): CreateTournamentData {
   return {
     name: "Scoring",
     date: "2026-10-03",
@@ -24,7 +23,7 @@ function input(overrides: Partial<CreateTournamentInput> = {}): CreateTournament
   };
 }
 
-async function startedTournament(overrides: Partial<CreateTournamentInput> = {}) {
+async function startedTournament(overrides: Partial<CreateTournamentData> = {}) {
   const { tournament } = await createTournament(db, input(overrides), {
     ownerId: null,
     guestTtlDays: 7,

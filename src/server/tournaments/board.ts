@@ -2,6 +2,7 @@ import { asc, eq, inArray } from "drizzle-orm";
 import type { ScoringConfig } from "@/domain/scoring";
 import { formatScoring } from "@/lib/format";
 import type { Database } from "@/server/db/client";
+import type { Gender } from "@/lib/validation/tournament";
 import { matches, players, roundByes, rounds, tournaments } from "@/server/db/schema";
 import { scoringConfigOf } from "@/server/matches/scoring-config";
 import { toMatchView, type MatchView } from "@/server/matches/view";
@@ -34,6 +35,7 @@ export type TournamentBoard = {
     readonly status: "active" | "withdrawn";
     readonly joinedRound: number | null;
     readonly joinedAs: "substitute" | "late" | null;
+    readonly gender: Gender | null;
   }[];
   readonly rounds: readonly BoardRound[];
 };
@@ -55,6 +57,7 @@ export async function getTournamentBoard(
         status: players.status,
         joinedRound: players.joinedRound,
         joinedAs: players.joinedAs,
+        gender: players.gender,
       })
       .from(players)
       .where(eq(players.tournamentId, tournamentId))

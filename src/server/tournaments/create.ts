@@ -18,6 +18,16 @@ export type CreateOptions = {
   readonly now?: Date;
 };
 
+type NewPlayer = CreateTournamentInput["players"][number];
+
+/** Validated input; players may also be plain names (no gender). */
+export type CreateTournamentData = Omit<CreateTournamentInput, "players"> & {
+  readonly players: readonly (string | NewPlayer)[];
+};
+
+const toNewPlayer = (player: string | NewPlayer): NewPlayer =>
+  typeof player === "string" ? { name: player, gender: null } : player;
+
 export type CreatedTournament = {
   readonly tournament: { readonly id: string; readonly slug: string };
   readonly tokens: IssuedTokens;
@@ -39,7 +49,7 @@ async function uniqueSlug(db: Executor): Promise<string> {
 /** Creates a draft tournament with its players and access links. Guests expire after `guestTtlDays`. */
 export async function createTournament(
   db: Database,
-  input: CreateTournamentInput,
+  input: CreateTournamentData,
   options: CreateOptions,
 ): Promise<CreatedTournament> {
   const now = options.now ?? new Date();
@@ -63,11 +73,14 @@ export async function createTournament(
       })
       .returning({ id: tournaments.id, slug: tournaments.slug });
 
-    await tx
-      .insert(players)
-      .values(
-        input.players.map((name, position) => ({ tournamentId: tournament!.id, name, position })),
-      );
+    await tx.insert(players).values(
+      input.players.map(toNewPlayer).map(({ name, gender }, position) => ({
+        tournamentId: tournament!.id,
+        name,
+        gender,
+        position,
+      })),
+    );
 
     const tokens = await issueAccessTokens(tx, tournament!.id);
     return { tournament: tournament!, tokens };

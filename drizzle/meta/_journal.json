@@ -43,6 +43,13 @@
       "when": 1793775863698,
       "tag": "0005_access_token_cohost",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797404681466,
+      "tag": "0006_player_gender",
+      "breakpoints": true
     }
   ]
 }
