@@ -1,0 +1,36 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { AdminSubpage, loadRunningBoard } from "@/components/admin/admin-subpage";
+import { parseRoundParam } from "@/components/admin/edit-players";
+import { PlayerChangeForm } from "@/components/admin/player-change-form";
+
+export const metadata: Metadata = { title: "Edit player", robots: { index: false } };
+
+/** One player in Edit players: misses one round, or leaves the event. */
+export default async function EditPlayerPage({
+  params,
+  searchParams,
+}: PageProps<"/t/[slug]/admin/players/[playerId]">) {
+  const { slug, playerId } = await params;
+  const round = parseRoundParam((await searchParams).round);
+  const board = await loadRunningBoard(slug);
+  const playersHref = `/t/${slug}/admin/players`;
+  const player = board.players.find((p) => p.id === playerId);
+  // Unknown ids and players who already left have nothing to change here.
+  if (!player || player.status !== "active") redirect(playersHref);
+
+  return (
+    <AdminSubpage
+      slug={slug}
+      title={player.name}
+      backHref={round === null ? playersHref : `${playersHref}?round=${round}`}
+    >
+      <PlayerChangeForm
+        board={board}
+        player={{ id: player.id, name: player.name }}
+        initialRound={round}
+        doneHref={playersHref}
+      />
+    </AdminSubpage>
+  );
+}

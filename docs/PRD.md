@@ -155,7 +155,8 @@ Untuk pemain yang berhalangan/sakit. **Hanya host** yang bisa melakukan penggant
 - **Mexicano**: temporary sama seperti Americano (untuk ronde berjalan). Permanent → pemain di-withdraw, pemain baru menggantikan slotnya di ronde berjalan dan ikut di Next round berikutnya.
 - Setiap penggantian dicatat (siapa diganti, oleh siapa, ronde, jenis, oleh host siapa).
 - Jumlah match pemain jadi tidak sama → leaderboard memakai **Avg points per match** (lihat 4.7).
-- Dari halaman Admin, tiap ronde yang belum selesai punya tombol **Change player** yang membuka wizard ini dengan ronde sudah terpilih; pilihan "Who can't play?" hanya pemain yang bermain di ronde itu (yang sedang bye tidak ditampilkan).
+- Dari halaman Admin, tiap ronde yang belum selesai punya tombol **Change player** yang membuka _Edit players_ untuk ronde itu ("Who can't play in round N?"): hanya pemain yang bermain di ronde itu (yang sedang bye tidak ditampilkan), langsung ke _Misses one round_ dengan ronde sudah terpilih.
+- Di UI, replace/add/remove berada dalam satu menu **Edit players** (4.12a).
 
 ### 4.12 Add / Remove player (setelah turnamen dimulai)
 
@@ -168,6 +169,19 @@ Untuk pemain yang berhalangan/sakit. **Hanya host** yang bisa melakukan penggant
 - **Mexicano**: berlaku di ronde berikutnya yang dibuat dengan _Next round_; tanpa preview.
 - _Remove_ ditolak bila pemain masih punya match **belum dimulai** di ronde yang sudah berjalan (atau di ronde Mexicano saat ini): host memilih _Replace_ untuk match itu atau mengisi skornya dulu. Match pemain yang sedang berjalan tetap diselesaikan.
 - Minimal **4 pemain aktif** tersisa; maksimal jumlah pemain sama seperti saat create.
+
+### 4.12a Edit players (satu menu)
+
+Replace (4.11) dan Add / Remove (4.12) disatukan di UI menjadi **Edit players**; aturan di server tidak berubah. Host memilih pemain lalu salah satu:
+
+| Pilihan di UI                       | Aksi              |
+| ----------------------------------- | ----------------- |
+| **+ Add player**                    | Add player        |
+| **Misses one round**                | Replace temporary |
+| **Leaves the event** → _New player_ | Replace permanent |
+| **Leaves the event** → _Nobody_     | Remove player     |
+
+Detail layar: [UI_GUIDELINES 5.10](UI_GUIDELINES.md).
 
 ### 4.13 Shuffle & preview jadwal (Americano)
 
@@ -238,3 +252,4 @@ Admin punya bagian **Share** dengan tiga kotak: **Public**, **Player**, **Admin*
 | A14 | ✅ Edit tournament: nama, tanggal, format skor (jenis sama), lapangan; jenis turnamen tidak bisa diubah              |
 | A15 | ✅ Link admin disimpan terenkripsi + tombol _Reset link_                                                             |
 | A16 | ✅ Co-host = pemain dengan link admin pribadi; hak sama dengan host kecuali _Reset link_; skornya final seperti host |
+| A17 | ✅ Replace / Add / Remove jadi satu menu **Edit players**, mulai dari daftar pemain; tanpa Rename / Rejoin dulu      |

@@ -34,23 +34,28 @@ export function TournamentControls({ board }: TournamentControlsProps) {
       <FieldError message={error ?? undefined} />
 
       <div className="grid grid-cols-2 gap-3">
-        <Link href={`/t/${slug}/admin/replace`} className={`${SECONDARY_BUTTON_CLASS} text-base`}>
-          Replace a player
-        </Link>
-        <Link href={`/t/${slug}/admin/add`} className={`${SECONDARY_BUTTON_CLASS} text-base`}>
-          Add player
-        </Link>
-        <Link href={`/t/${slug}/admin/remove`} className={`${SECONDARY_BUTTON_CLASS} text-base`}>
-          Remove player
+        <Link href={`/t/${slug}/admin/players`} className={`${SECONDARY_BUTTON_CLASS} text-base`}>
+          Edit players
         </Link>
         {matchType === "americano" && hasUpcoming && (
           <Link href={`/t/${slug}/admin/shuffle`} className={`${SECONDARY_BUTTON_CLASS} text-base`}>
             Shuffle next rounds
           </Link>
         )}
+        <Link href={`/t/${slug}/admin/edit`} className={`${SECONDARY_BUTTON_CLASS} text-base`}>
+          Edit tournament
+        </Link>
+        <button
+          type="button"
+          disabled={disabled || isConfirmingEnd}
+          onClick={() => setIsConfirmingEnd(true)}
+          className={`${SECONDARY_BUTTON_CLASS} text-danger text-base`}
+        >
+          End tournament
+        </button>
       </div>
 
-      {isConfirmingEnd ? (
+      {isConfirmingEnd && (
         <div className="border-danger bg-surface flex flex-col gap-3 rounded-xl border-2 p-4">
           <p className="font-semibold">{CONFIRM_TEXT.end}</p>
           <div className="flex gap-3">
@@ -70,23 +75,6 @@ export function TournamentControls({ board }: TournamentControlsProps) {
               {busyKey === "end" ? "Working…" : "Yes"}
             </button>
           </div>
-        </div>
-      ) : (
-        <div className="flex gap-3">
-          <Link
-            href={`/t/${slug}/admin/edit`}
-            className={`${SECONDARY_BUTTON_CLASS} flex-1 text-base`}
-          >
-            Edit tournament
-          </Link>
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => setIsConfirmingEnd(true)}
-            className={`${SECONDARY_BUTTON_CLASS} text-danger flex-1 text-base`}
-          >
-            End tournament
-          </button>
         </div>
       )}
     </section>

@@ -41,17 +41,25 @@ interface AdminSubpageProps {
   title: string;
   /** "Cancel" for forms; pages that change nothing say "Done". */
   backLabel?: string;
+  /** Where Cancel / Done goes; the admin page unless the page sits deeper. */
+  backHref?: string;
   children: ReactNode;
 }
 
-/** Header with Cancel back to admin, then a single-column form. */
-export function AdminSubpage({ slug, title, backLabel = "Cancel", children }: AdminSubpageProps) {
+/** Header with Cancel back to admin (or `backHref`), then a single-column form. */
+export function AdminSubpage({
+  slug,
+  title,
+  backLabel = "Cancel",
+  backHref,
+  children,
+}: AdminSubpageProps) {
   return (
     <div className="flex flex-1 flex-col">
       <AppHeader
         right={
           <Link
-            href={`/t/${slug}/admin`}
+            href={backHref ?? `/t/${slug}/admin`}
             className="text-primary flex min-h-12 items-center px-3 font-semibold"
           >
             {backLabel}

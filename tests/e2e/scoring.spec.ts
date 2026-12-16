@@ -110,15 +110,20 @@ test("Mexicano: the next round opens once every result is approved", async ({
 test("the host replaces a player for one round with a new player", async ({ browser, baseURL }) => {
   const { created, host } = await startedTournament(browser, baseURL!);
   const admin = await host.newPage();
-  await openReady(admin, `/t/${created.slug}/admin/replace`);
+  await openReady(admin, `/t/${created.slug}/admin/players`);
 
-  await admin.getByRole("button", { name: "Andi", exact: true }).click();
-  await admin.getByLabel("Name").fill("Joko");
+  await admin.getByRole("link", { name: "Andi" }).click();
+  await expect(admin.getByRole("heading", { level: 1, name: "Andi" })).toBeVisible();
+  await expect(admin.getByRole("radio", { name: /Misses one round/ })).toBeChecked();
+  await admin.getByLabel("New player's name").fill("Joko");
   await admin.getByRole("button", { name: "Preview change" }).click();
   await expect(admin.getByRole("status")).toContainText("Joko will play round");
   await admin.getByRole("button", { name: "Confirm" }).click();
-  await admin.waitForURL(/\/admin$/);
-  await expect(admin.getByText(/Joko/).first()).toBeVisible();
+  await admin.waitForURL(/\/admin\/players$/);
+  // A one-round substitute is listed as Sub but has nothing left to change.
+  const joko = admin.getByRole("main").getByRole("listitem").filter({ hasText: "Joko" });
+  await expect(joko).toContainText("Sub");
+  await expect(joko.getByRole("link")).toHaveCount(0);
 });
 
 test("QR codes and ending the tournament", async ({ browser, baseURL }) => {

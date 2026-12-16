@@ -1,4 +1,4 @@
-type RoundInfo = {
+export type RoundInfo = {
   readonly number: number;
   readonly status: string;
   readonly matches: readonly { readonly status: string; readonly players: readonly string[] }[];

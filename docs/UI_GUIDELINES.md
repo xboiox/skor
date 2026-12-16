@@ -148,11 +148,11 @@ Bottom sheet daftar nama (bukan `<select>` kecil): list besar + kolom pencarian 
 
 - Kartu **Needs approval** paling atas dengan tombol `Approve` / `Score` / `Reject` besar per match.
 - Bagian **Share** (di atas Manage): tiga kotak sejajar **Public / Player / Admin** → halaman share masing-masing (5.7).
-- Kontrol turnamen di bagian **Manage**: grid 2 kolom **Replace a player**, **Add player**, **Remove player**, **Shuffle next rounds** (Americano, bila ada ronde yang belum dimulai), lalu baris **Edit tournament** / **End tournament**. Teks tombol yang turun ke dua baris tetap rata tengah.
+- Kontrol turnamen di bagian **Manage**: grid 2×2 **Edit players** (5.10), **Shuffle next rounds** (Americano, bila ada ronde yang belum dimulai), **Edit tournament**, **End tournament**. Teks tombol yang turun ke dua baris tetap rata tengah.
 - **Di bawah ronde terakhir** (All results): Mexicano → tombol utama **Start round N** (nonaktif "Approve all of round N to continue" sampai ronde selesai). Americano → setelah semua ronde _Approved_, kartu **"All N rounds are done."** dengan **Repeat (home/away)** (leg 1) atau ajakan _End tournament_ (leg 2). Konfirmasi di dalam halaman untuk aksi yang tidak bisa dibatalkan (Repeat, End).
 - **Edit tournament** (`/admin/edit`): nama, tanggal, format skor, lapangan. Tombol **Save**; bila jumlah lapangan Americano diubah tombolnya menjadi **Preview change** → preview ronde → _Shuffle again_ / _Confirm_ (sama seperti halaman perubahan pemain).
-- **All results**: memakai **tombol ronde** (5.9); isi ronde terpilih tampil dalam satu kotak. Tiap match punya tombol **Score** (isi atau koreksi skor oleh host — satu label untuk keduanya). Tiap ronde yang belum selesai punya tautan **Change player** → wizard replace dengan ronde itu sudah terpilih dan pilihan pemain dibatasi ke yang bermain di ronde itu ("Who can't play in round N?").
-- **Halaman perubahan pemain** (`/admin/replace`, `/admin/add`, `/admin/remove`, `/admin/shuffle`): satu kolom, tombol utama sticky di bawah. Alurnya **isi → Preview → Shuffle again / Confirm**:
+- **All results**: memakai **tombol ronde** (5.9); isi ronde terpilih tampil dalam satu kotak. Tiap match punya tombol **Score** (isi atau koreksi skor oleh host — satu label untuk keduanya). Tiap ronde yang belum selesai punya tautan **Change player** → **Edit players** untuk ronde itu (5.10).
+- **Halaman perubahan pemain** (`/admin/players…`, `/admin/shuffle`): satu kolom, tombol utama sticky di bawah. Alurnya **isi → Preview → Shuffle again / Confirm**:
   - Preview Americano menampilkan ronde-ronde berikutnya (kartu per ronde: court, dua tim, _Sitting out_), ringkasan "Rounds left: 6 → 8", dan nama yang terdampak di-highlight.
   - **Shuffle again** (tombol sekunder) mengacak ulang; **Confirm** (tombol utama) menyimpan. Mexicano: tanpa daftar ronde, cukup kalimat "From round N".
   - Bila Confirm ditolak karena jadwal berubah, pesan error + preview baru otomatis dimuat.
@@ -228,6 +228,33 @@ Ronde tidak lagi ditampilkan berurutan ke bawah: semua ronde jadi **deretan tomb
 - **Pilihan awal** = ronde yang sedang berjalan (bila tidak ada: ronde pertama yang belum mulai, lalu ronde terakhir). Selama pengguna belum memilih sendiri, pilihan ikut berpindah saat ronde berikutnya dimulai.
 - Tombol memakai `aria-pressed` dan `aria-label` lengkap, mis. "Round 4, now, needs a score, you play".
 - Di dalam ronde: match **Final** tampil sebagai **baris ringkas** satu baris (Ct N · tim A · skor · tim B, pemenang tebal), tetap bisa di-tap ke detail match. Match yang belum Final tetap kartu besar. Admin tetap memakai baris dengan tombol **Score**; semua tampilan menyebut pemain yang duduk (_Sitting out_).
+
+### 5.10 Edit players (Replace / Add / Remove jadi satu)
+
+Satu pintu masuk untuk semua perubahan pemain. Host mulai dari **pemain**, bukan dari jenis aksi.
+
+```
+Edit players                     Andi
+[ + Add player ]                 What happens to Andi?
+┌──────────────────────┐         [Misses one round] [Leaves the event]
+│ Andi               › │   →       Back after that    Points still count
+│ Citra        Sub   › │
+│ Joko         Late  › │         (isian sesuai pilihan)
+│ Indra        Left    │  ← redup, dicoret, tidak bisa di-tap
+└──────────────────────┘         [Back] [ Preview change ]
+```
+
+- **Daftar pemain** (`/admin/players`): tombol **+ Add player** di atas, lalu semua pemain urut seperti di create; label **Sub** / **Late** / **Left**. Label mengikuti leaderboard (_Sub_ didahulukan). Pemain yang tidak aktif lagi redup dan tidak bisa di-tap: _Left_ (dicoret; belum ada _Rejoin_) dan pengganti yang hanya main satu ronde (_Sub_).
+- **+ Add player** (`/admin/players/new`): nama pemain baru → Preview → Confirm (sama seperti _Add player_ sebelumnya).
+- **Tap pemain** (`/admin/players/[playerId]`): judul = nama pemain, lalu "What happens to {nama}?" dua pilihan besar:
+  1. **Misses one round** (_Back after that_) = replace temporary: **Which round?** → **Who plays instead?** _New player_ (nama) / _Someone sitting out_ (daftar yang bye di ronde itu).
+  2. **Leaves the event** (_Points still count_) menggabungkan replace permanent dan remove: **Who takes their place?**
+     - _New player_ (_Takes over their games_): nama + **Starting from round** = replace permanent (jumlah ronde tetap).
+     - _Nobody_ (_Reshuffle the rest_) = remove (jumlah ronde menyesuaikan). Bila pemain masih punya match belum dimulai di ronde yang berjalan, pilihan ini nonaktif dengan alasan singkat ("Score or replace their round N match first").
+- Lalu **Preview change** → preview yang sama seperti sebelumnya (ringkasan satu kalimat, _Rounds left_, ronde berikutnya dengan nama yang terdampak di-highlight) → _Shuffle again_ / **Confirm** → kembali ke daftar pemain.
+- **Change player** di sebuah ronde membuka daftar pemain versi ronde itu: judul "Who can't play in round N?", hanya pemain yang bermain di ronde itu, tanpa _Add player_; tap pemain langsung ke **Misses one round** dengan ronde N terpilih (`/admin/players?round=N`).
+- Tiap langkah punya URL sendiri, jadi tombol back HP mundur wajar. URL lama `/admin/replace`, `/admin/add`, `/admin/remove` di-_redirect_ ke URL baru (query `round` ikut).
+- Tidak ada _Rename_ di versi ini.
 
 ## 6. Kondisi jaringan
 

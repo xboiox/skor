@@ -31,6 +31,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
+  // Replace / Add / Remove became one Edit players menu; old links keep working (query passes on).
+  async redirects() {
+    return [
+      { source: "/t/:slug/admin/replace", destination: "/t/:slug/admin/players", permanent: false },
+      { source: "/t/:slug/admin/add", destination: "/t/:slug/admin/players/new", permanent: false },
+      { source: "/t/:slug/admin/remove", destination: "/t/:slug/admin/players", permanent: false },
+    ];
+  },
 };
 
 export default nextConfig;

@@ -8,41 +8,33 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import type { TournamentBoard } from "@/server/tournaments/board";
 import type { SchedulePreview } from "@/server/tournaments/schedule-plan";
 import { ChangeFooter } from "./change-footer";
-import { PlayerChoice } from "./player-choice";
 import { SchedulePreviewCard } from "./schedule-preview";
 import { useScheduleChange } from "./use-schedule-change";
 
-export type RosterAction = "add" | "remove" | "shuffle";
+export type RosterAction = "add" | "shuffle";
 
 interface RosterChangeFormProps {
   board: TournamentBoard;
   action: RosterAction;
+  /** Where Confirm leads; the admin page by default. */
+  doneHref?: string;
 }
 
 type RosterResult = { fromRound: number; schedule: SchedulePreview | null };
 
-export function RosterChangeForm({ board, action }: RosterChangeFormProps) {
+export function RosterChangeForm({ board, action, doneHref }: RosterChangeFormProps) {
   const router = useRouter();
   const isHydrated = useHydrated();
   const { id, slug, matchType } = board.tournament;
   const change = useScheduleChange<RosterResult>(`/api/tournaments/${id}/roster`);
   const [name, setName] = useState("");
-  const [playerId, setPlayerId] = useState<string | null>(null);
-  const active = board.players.filter((p) => p.status === "active");
-  const leaving = active.find((p) => p.id === playerId)?.name ?? "";
 
-  const body =
-    action === "add"
-      ? { action, name }
-      : action === "remove"
-        ? { action, playerId: playerId ?? "" }
-        : { action };
-  const canPreview =
-    action === "shuffle" || (action === "add" ? name.trim() !== "" : playerId !== null);
+  const body = action === "add" ? { action, name } : { action };
+  const canPreview = action === "shuffle" || name.trim() !== "";
 
   async function confirm() {
     if (await change.confirm(body)) {
-      router.push(`/t/${slug}/admin`);
+      router.push(doneHref ?? `/t/${slug}/admin`);
       router.refresh();
     }
   }
@@ -70,18 +62,6 @@ export function RosterChangeForm({ board, action }: RosterChangeFormProps) {
         </label>
       )}
 
-      {action === "remove" && (
-        <PlayerChoice
-          label="Who is leaving?"
-          players={active}
-          value={playerId}
-          onChange={(value) => {
-            setPlayerId(value);
-            change.reset();
-          }}
-        />
-      )}
-
       {action === "shuffle" && (
         <p className="text-muted">
           Every round that hasn&apos;t started is drawn again. Results so far and rounds in play
@@ -93,8 +73,7 @@ export function RosterChangeForm({ board, action }: RosterChangeFormProps) {
 
       {preview && (
         <SchedulePreviewCard
-          summary={summaryOf(action, preview, name.trim(), leaving)}
-          note={action === "remove" ? "Their points so far still count." : undefined}
+          summary={summaryOf(action, preview, name.trim())}
           schedule={preview.schedule}
           highlight={action === "add" ? [name.trim()] : []}
         />
@@ -115,15 +94,9 @@ export function RosterChangeForm({ board, action }: RosterChangeFormProps) {
   );
 }
 
-function summaryOf(
-  action: RosterAction,
-  preview: RosterResult,
-  name: string,
-  leaving: string,
-): string {
+function summaryOf(action: RosterAction, preview: RosterResult, name: string): string {
   const from = `round ${preview.fromRound}`;
   if (action === "add") return `${name} joins from ${from}.`;
-  if (action === "remove") return `${leaving} leaves from ${from}.`;
   return preview.schedule && preview.schedule.rounds.length > 0
     ? `New draw from ${from}.`
     : "There are no upcoming rounds to shuffle.";

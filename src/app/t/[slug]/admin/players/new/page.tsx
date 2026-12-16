@@ -4,13 +4,14 @@ import { RosterChangeForm } from "@/components/admin/roster-change-form";
 
 export const metadata: Metadata = { title: "Add a player", robots: { index: false } };
 
-export default async function AddPlayerPage({ params }: PageProps<"/t/[slug]/admin/add">) {
+export default async function AddPlayerPage({ params }: PageProps<"/t/[slug]/admin/players/new">) {
   const { slug } = await params;
   const board = await loadRunningBoard(slug);
+  const playersHref = `/t/${slug}/admin/players`;
 
   return (
-    <AdminSubpage slug={slug} title="Add a player">
-      <RosterChangeForm board={board} action="add" />
+    <AdminSubpage slug={slug} title="Add a player" backHref={playersHref}>
+      <RosterChangeForm board={board} action="add" doneHref={playersHref} />
     </AdminSubpage>
   );
 }

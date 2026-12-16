@@ -4,6 +4,7 @@ interface SegmentedOption<T> {
   value: T;
   label: string;
   hint?: string;
+  isDisabled?: boolean;
 }
 
 interface SegmentedProps<T extends string | number> {
@@ -36,8 +37,9 @@ export function Segmented<T extends string | number>({
               type="button"
               role="radio"
               aria-checked={isSelected}
+              disabled={option.isDisabled}
               onClick={() => onChange(option.value)}
-              className={`flex min-h-12 flex-col items-center justify-center rounded-xl border px-3 py-2 text-center font-bold ${
+              className={`flex min-h-12 flex-col items-center justify-center rounded-xl border px-3 py-2 text-center font-bold disabled:opacity-50 ${
                 isSelected
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border bg-surface text-foreground"

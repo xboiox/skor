@@ -162,6 +162,15 @@
 - [x] UI: tombol ronde di Rounds tab publik, Play view, dan All results admin; baris ringkas untuk match Final
 - [x] E2E disesuaikan (satu ronde tampil dalam satu waktu)
 
+## Iterasi: Edit players (satu menu)
+
+- [x] Dokumen: PRD 4.11/4.12a + A17, UI_GUIDELINES 5.6/5.10, TECH_DOC
+- [x] Halaman `/admin/players` (daftar + Add) dan `?round=N` dari _Change player_
+- [x] Halaman `/admin/players/[playerId]`: Misses one round / Leaves the event (New player / Nobody), memakai preview & footer yang ada
+- [x] `/admin/players/new`; redirect `/admin/replace|add|remove`
+- [x] Manage jadi grid 2×2
+- [x] Test unit + E2E (`roster.spec.ts`, `scoring.spec.ts`)
+
 ## Backlog (setelah MVP)
 
 - [ ] Team Americano, Team Mexicano, Mix Americano

@@ -204,7 +204,7 @@ function AdminRoundPanel({
       )}
       {canChangePlayer && (
         <Link
-          href={`/t/${slug}/admin/replace?round=${round.number}`}
+          href={`/t/${slug}/admin/players?round=${round.number}`}
           className="text-primary flex min-h-12 items-center font-semibold"
         >
           Change player
